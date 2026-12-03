@@ -269,7 +269,22 @@
   }
 
   /* ---------- 推进 ---------- */
-  function go(id) {
+  /* 撤回：记录走过的节点，可逐句回退 */
+  var hist = [];
+
+  function pushHist(id) {
+    var node = NODES[id];
+    if (!node || node.type === "title") return;
+    hist.push({
+      id: id,
+      flags: JSON.parse(JSON.stringify(S.flags || {})),
+      chapter: S.chapter
+    });
+    if (hist.length > 300) hist.shift();
+  }
+
+  function go(id, fromBack) {
+    if (!fromBack && S.nodeId) pushHist(S.nodeId);
     var node = NODES[id];
     if (!node) { toast("节点缺失：" + id); return; }
     S.nodeId = id;
@@ -283,6 +298,20 @@
     if (node.type === "choice") return;
     if (node.type === "end") return;
     if (node.next) go(node.next);
+  }
+
+  function backOne() {
+    if (!S.playing) { toast("先开始游戏再撤回"); return; }
+    if (!hist.length) { toast("已经回到最前面了"); return; }
+    stopTyping();
+    var last = hist.pop();
+    if (!last || !NODES[last.id]) { toast("这一步撤不回去了"); return; }
+    S.flags = last.flags || {};
+    S.chapter = last.chapter || S.chapter;
+    S.nodeId = last.id;
+    render(NODES[last.id]);
+    if (NODES[last.id].type !== "end") autoSave();
+    toast("已回溯一句");
   }
 
   function onStageTap(e) {
@@ -333,6 +362,7 @@
   function loadFrom(key) {
     var d = readSlot(key);
     if (!d) { toast("该存档为空"); return; }
+    hist = [];
     S.nodeId = d.node;
     S.flags = d.flags || {};
     S.bg = d.bg || "forest";
@@ -485,9 +515,9 @@
 
 
   /* ---------- 版本与在线更新 ---------- */
-  var APP_VER = "0.15";
+  var APP_VER = "0.16";
   /* 用整数 versionCode 判断是否需要更新，字符串版本号只用于展示 */
-  var APP_CODE = 15;
+  var APP_CODE = 16;
   try {
     if (hasNative && window.NativeStore && typeof window.NativeStore.getVersionCode === "function") {
       var codeNow = parseInt(window.NativeStore.getVersionCode(), 10);
@@ -1112,6 +1142,7 @@
   }
 
   function newGame() {
+    hist = [];
     S.nodeId = null;
     S.flags = {};
     S.playing = true;
@@ -1178,6 +1209,9 @@
       case "settings":
         syncSettings();
         openOverlay(panelSettings);
+        break;
+      case "back":
+        backOne();
         break;
       case "menu":
         openOverlay(panelPause);
