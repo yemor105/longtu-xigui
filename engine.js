@@ -485,7 +485,15 @@
 
 
   /* ---------- 版本与在线更新 ---------- */
-  var APP_VER = "0.7";
+  var APP_VER = "0.8";
+  /* 用整数 versionCode 判断是否需要更新，字符串版本号只用于展示 */
+  var APP_CODE = 8;
+  try {
+    if (hasNative && window.NativeStore && typeof window.NativeStore.getVersionCode === "function") {
+      var codeNow = parseInt(window.NativeStore.getVersionCode(), 10);
+      if (codeNow > 0) APP_CODE = codeNow;
+    }
+  } catch (e) {}
 
   /* 更新源写死在此处，界面不展示、不提供修改入口 */
   var UPD = {
@@ -515,6 +523,19 @@
       if (p < q) return -1;
     }
     return 0;
+  }
+
+  function verTag(info) {
+    if (info && info.version) return "v" + info.version;
+    var c = info && parseInt(info.versionCode, 10);
+    return "版本 " + (c > 0 ? c : "?");
+  }
+
+  /* 有整数 versionCode 就只比 versionCode，避免 0.9 与 0.10 之类被字符串比较误判 */
+  function isNewer(info) {
+    var rc = parseInt(info && info.versionCode, 10);
+    if (!isNaN(rc) && rc > 0) return rc > APP_CODE;
+    return cmpVer(info && info.version, APP_VER) > 0;
   }
 
   function canUpdate() {
@@ -550,18 +571,18 @@
     }
     var info = null;
     try { info = JSON.parse(raw); } catch (e) {}
-    if (!info || !info.version) {
+    if (!info || (!info.version && !info.versionCode)) {
       setUpdStatus("更新信息异常");
       setUpdStatus2("更新信息异常");
       return;
     }
-    if (cmpVer(info.version, APP_VER) > 0) {
+    if (isNewer(info)) {
       pendingUpdate = info;
-      setUpdStatus("发现新版本 v" + info.version);
-      setUpdStatus2("发现新版本 v" + info.version);
+      setUpdStatus("发现新版本 " + verTag(info));
+      setUpdStatus2("发现新版本 " + verTag(info));
       if (updDot) updDot.classList.remove("hide");
       if (manual) buildUpdate();
-      else toast("发现新版本 v" + info.version + "，可在更新公告中查看");
+      else toast("发现新版本 " + verTag(info) + "，可在更新公告中查看");
     } else {
       pendingUpdate = null;
       setUpdStatus("当前已是最新内容 v" + APP_VER);
@@ -572,7 +593,7 @@
   }
 
   function askUpdate(info) {
-    var msg = "发现新版本 v" + info.version + "\n" + (info.note || "内容更新") +
+    var msg = "发现新版本 " + verTag(info) + "\n" + (info.note || "内容更新") +
       "\n\n将下载安装包并覆盖安装，存档不会丢失。\n下载在本应用内完成，可随时取消。\n是否立即更新？";
     confirmBox(msg, function () { startApkUpdate(info); });
   }
@@ -596,7 +617,7 @@
     dlInfo = info;
     dlStage = "running";
     dlPill.classList.add("hide");
-    if (dlVer) dlVer.textContent = "v" + info.version;
+    if (dlVer) dlVer.textContent = verTag(info);
     if (dlNote) dlNote.textContent = info.note || "";
     if (dlTip) dlTip.textContent = "安装包保存在应用私有目录，下载完成后自动唤起安装器。";
     dlFill.style.width = "0%";
@@ -690,7 +711,7 @@
       clearInterval(dlTimer);
       setTimeout(function () { closeOverlay(); dlPill.classList.add("hide"); }, 600);
     } else if (dlStage === "fail") {
-      startApkUpdate(dlInfo || { version: APP_VER });
+      startApkUpdate(dlInfo || { version: APP_VER, versionCode: APP_CODE });
     } else {
       closeOverlay();
     }
@@ -867,14 +888,14 @@
 
     if (info) {
       state.classList.add("has-new");
-      state.textContent = "发现新版本 v" + info.version;
+      state.textContent = "发现新版本 " + verTag(info);
       updBody.appendChild(state);
 
       var cmp = document.createElement("div");
       cmp.className = "upd-compare";
       cmp.innerHTML = '<span class="oc"></span><i>→</i><span class="nc"></span>';
       cmp.querySelector(".oc").textContent = "当前 v" + APP_VER;
-      cmp.querySelector(".nc").textContent = "新版本 v" + info.version;
+      cmp.querySelector(".nc").textContent = "新版本 " + verTag(info);
       updBody.appendChild(cmp);
 
       var sec1 = document.createElement("div");
@@ -884,7 +905,9 @@
 
       var notes = info.notes && info.notes.length ? info.notes : (info.note ? [info.note] : []);
       if (!notes.length) {
-        var block0 = (window.CHANGELOG || []).filter(function (b) { return b.v === info.version; })[0];
+        var block0 = (window.CHANGELOG || []).filter(function (b) {
+          return b.v === info.version || (info.versionCode && b.code === info.versionCode);
+        })[0];
         if (block0 && block0.items) {
           block0.items.forEach(function (it) { addUpdItem(updBody, it.t, it.text); });
         } else {
@@ -893,7 +916,7 @@
       } else {
         notes.forEach(function (n) { addUpdItem(updBody, "", n); });
       }
-      if (updStatus2) updStatus2.textContent = "可更新至 v" + info.version;
+      if (updStatus2) updStatus2.textContent = "可更新至 " + verTag(info);
     } else {
       state.textContent = "当前已是最新版本 v" + APP_VER;
       updBody.appendChild(state);
@@ -961,7 +984,7 @@
       clogListEl.appendChild(wrap);
     });
     setUpdStatus(pendingUpdate
-      ? "发现新版本 v" + pendingUpdate.version + "，可更新"
+      ? "发现新版本 " + verTag(pendingUpdate) + "，可更新"
       : "当前已是最新内容 v" + APP_VER);
   }
 

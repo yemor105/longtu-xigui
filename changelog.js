@@ -1,7 +1,18 @@
 /* 更新日志数据 —— 可随在线更新替换 */
 window.CHANGELOG = [
   {
+    v: "0.8",
+    code: 8,
+    date: "2026-12-04",
+    title: "版本号防误判",
+    items: [
+      { t: "imp", text: "更新判断改用整数 versionCode 比对，不再用版本号字符串，避免 0.9 / 0.10 这类比较误判。" },
+      { t: "imp", text: "更新公告仍显示易读版本号，公告同时携带 versionCode 与版本号，两者不一致时以 versionCode 为准。" }
+    ]
+  },
+  {
     v: "0.7",
+    code: 7,
     date: "2026-12-04",
     title: "修安装失败",
     items: [
@@ -12,6 +23,7 @@ window.CHANGELOG = [
   },
   {
     v: "0.6",
+    code: 6,
     date: "2026-12-04",
     title: "反馈直发",
     items: [
@@ -21,6 +33,7 @@ window.CHANGELOG = [
   },
   {
     v: "0.5",
+    code: 5,
     date: "2026-12-04",
     title: "反馈通道",
     items: [
@@ -32,6 +45,7 @@ window.CHANGELOG = [
   },
   {
     v: "0.4",
+    code: 4,
     date: "2026-12-04",
     title: "更新公告与检查修复",
     items: [
@@ -43,6 +57,7 @@ window.CHANGELOG = [
   },
   {
     v: "0.3",
+    code: 3,
     date: "2026-12-04",
     title: "应用内更新与下载器",
     items: [
@@ -56,6 +71,7 @@ window.CHANGELOG = [
   },
   {
     v: "0.2",
+    code: 2,
     date: "2026-12-04",
     title: "全屏与存档优化",
     items: [
@@ -68,6 +84,7 @@ window.CHANGELOG = [
   },
   {
     v: "0.1",
+    code: 1,
     date: "2026-12-04",
     title: "序章 · 烬余",
     items: [
