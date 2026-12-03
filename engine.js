@@ -485,9 +485,9 @@
 
 
   /* ---------- 版本与在线更新 ---------- */
-  var APP_VER = "0.13";
+  var APP_VER = "0.14";
   /* 用整数 versionCode 判断是否需要更新，字符串版本号只用于展示 */
-  var APP_CODE = 13;
+  var APP_CODE = 14;
   try {
     if (hasNative && window.NativeStore && typeof window.NativeStore.getVersionCode === "function") {
       var codeNow = parseInt(window.NativeStore.getVersionCode(), 10);
@@ -1211,11 +1211,23 @@
 
   stage.addEventListener("click", onStageTap);
 
+  /* 轻触继续：卡片淡出、正文淡入，不再硬切 */
   chapterCard.addEventListener("click", function (e) {
     e.stopPropagation();
+    if (chapterCard.classList.contains("out")) return;
     var node = NODES[S.nodeId];
-    chapterCard.classList.add("hide");
-    if (node && node.next) go(node.next);
+    chapterCard.classList.add("out");
+    setTimeout(function () {
+      chapterCard.classList.add("hide");
+      chapterCard.classList.remove("out");
+      if (!node || !node.next) return;
+      stage.classList.remove("fadein");
+      go(node.next);
+      // 强制重排后再播放淡入，否则同帧改动不会触发动画
+      void stage.offsetWidth;
+      stage.classList.add("fadein");
+      setTimeout(function () { stage.classList.remove("fadein"); }, 600);
+    }, 480);
   });
 
   document.getElementById("segSpeed").addEventListener("click", function (e) {
