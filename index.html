@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0B0E12">
+<title>龙途 I · 汐归</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="stage">
+  <div id="bg" class="bg-forest"></div>
+  <div id="grain"></div>
+  <div id="flashlight"></div>
+
+  <div id="hud">
+    <div id="chapTag">序章 · 烬余</div>
+    <div class="hud-r">
+      <button class="ibtn" data-act="save" title="存档">存</button>
+      <button class="ibtn" data-act="load" title="读档">读</button>
+      <button class="ibtn" data-act="gallery" title="结局图鉴">鉴</button>
+      <button class="ibtn" data-act="codex" title="龙谱">谱</button>
+      <button class="ibtn" data-act="menu" title="菜单">≡</button>
+    </div>
+  </div>
+
+  <div id="standee" class="hide">
+    <div class="silhouette">
+      <div class="sil-name"></div>
+      <div class="sil-note">立绘占位</div>
+    </div>
+    <div class="sil-tag"></div>
+  </div>
+
+  <div id="choices"></div>
+
+  <div id="dialog" class="hide">
+    <div id="nameTag"></div>
+    <div id="textWrap">
+      <p id="text"></p>
+      <span id="nextHint">▾</span>
+    </div>
+  </div>
+
+  <div id="chapterCard" class="hide">
+    <div class="cc-inner">
+      <div class="cc-no">序章</div>
+      <div class="cc-name">烬 余</div>
+      <div class="cc-line"></div>
+      <div class="cc-tip">轻触继续</div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 全屏界面 ================= -->
+<div id="screen-title" class="screen">
+  <div class="title-dragon"></div>
+  <svg class="title-seal" viewBox="0 0 200 200" aria-hidden="true">
+    <circle cx="100" cy="100" r="92" fill="none" stroke="rgba(200,170,110,.16)" stroke-width="1"/>
+    <circle cx="100" cy="100" r="74" fill="none" stroke="rgba(200,170,110,.10)" stroke-width="1"/>
+    <circle cx="100" cy="100" r="52" fill="none" stroke="rgba(200,170,110,.07)" stroke-width="1"/>
+    <path d="M100 18 L114 100 L100 182 L86 100 Z" fill="none" stroke="rgba(200,170,110,.20)" stroke-width="1"/>
+    <path d="M18 100 L100 86 L182 100 L100 114 Z" fill="none" stroke="rgba(200,170,110,.20)" stroke-width="1"/>
+    <circle cx="100" cy="100" r="3" fill="rgba(200,170,110,.35)"/>
+  </svg>
+  <div class="title-wrap">
+    <div class="t-en">LONG TU · THE TIDE RETURNS</div>
+    <div class="t-main">龙途<span class="t-roman">I</span></div>
+    <div class="t-sub">汐归</div>
+  </div>
+  <div class="menu">
+    <button class="mbtn primary" data-act="new">开始游戏</button>
+    <button class="mbtn" data-act="continue">继续游戏</button>
+    <button class="mbtn" data-act="load">读取存档</button>
+    <button class="mbtn" data-act="gallery">结局图鉴</button>
+    <button class="mbtn" data-act="codex">龙 谱</button>
+    <button class="mbtn" data-act="settings">设 置</button>
+  </div>
+  <button class="clog-entry" data-act="changelog">更新日志</button>
+  <div class="t-foot">序章试玩版 · 美术素材待补</div>
+</div>
+
+<div id="overlay" class="hide">
+  <div class="mask"></div>
+
+  <!-- 存档 / 读档 -->
+  <div id="panel-save" class="panel hide">
+    <div class="p-head"><span class="p-title">存 档</span><button class="p-close" data-act="close">✕</button></div>
+    <div class="slots" id="slots"></div>
+    <div class="p-foot">自动存档在每次推进时覆盖，仅保留最近一处。</div>
+  </div>
+
+  <!-- 更新日志 -->
+  <div id="panel-changelog" class="panel hide">
+    <div class="p-head">
+      <span class="p-title">更 新 日 志</span>
+      <div class="ver-wrap"><span class="ver-badge" id="curVer">v0.2</span>
+        <button class="p-close" data-act="close">✕</button></div>
+    </div>
+    <div class="clog-list" id="clogList"></div>
+    <div class="clog-foot">
+      <div id="updStatus">当前已是最新内容</div>
+      <button class="upd-btn" id="checkUpd">检 查 更 新</button>
+    </div>
+  </div>
+
+  <!-- 结局图鉴 -->
+  <div id="panel-gallery" class="panel hide">
+    <div class="p-head"><span class="p-title">结局图鉴</span><button class="p-close" data-act="close">✕</button></div>
+    <div class="p-sub" id="galCount">已收录 0 / 12</div>
+    <div class="gal-grid" id="galGrid"></div>
+    <div class="p-foot">达成不同选择与结局后，此处将被点亮。</div>
+  </div>
+
+  <!-- 龙谱 -->
+  <div id="panel-codex" class="panel hide">
+    <div class="p-head"><span class="p-title">龙 谱</span><button class="p-close" data-act="close">✕</button></div>
+    <div class="codex-body">
+      <div class="codex-tabs" id="codexTabs"></div>
+      <div class="codex-detail" id="codexDetail"></div>
+    </div>
+  </div>
+
+  <!-- 设置 -->
+  <div id="panel-settings" class="panel hide">
+    <div class="p-head"><span class="p-title">设 置</span><button class="p-close" data-act="close">✕</button></div>
+    <div class="set-row">
+      <span class="set-label">文字速度</span>
+      <div class="seg" id="segSpeed">
+        <button data-v="slow">慢</button><button data-v="mid">中</button><button data-v="fast">快</button>
+      </div>
+    </div>
+    <div class="set-row">
+      <span class="set-label">正文字号</span>
+      <div class="seg" id="segFont">
+        <button data-v="s">小</button><button data-v="m">中</button><button data-v="l">大</button>
+      </div>
+    </div>
+    <div class="set-row">
+      <span class="set-label">清除全部存档</span>
+      <button class="danger" id="wipe">清 除</button>
+    </div>
+    <div class="p-foot">《龙途 I · 汐归》序章试玩 · 美术素材暂以色块占位</div>
+  </div>
+
+  <!-- 章末 -->
+  <div id="panel-end" class="panel hide">
+    <div class="end-inner">
+      <div class="end-ch" id="endCh">序章 · 烬余</div>
+      <div class="end-line" id="endLine">—— 章末 ——</div>
+      <p class="end-text" id="endText"></p>
+      <p class="end-note" id="endNote"></p>
+      <div class="end-btns">
+        <button class="mbtn" data-act="gallery">结局图鉴</button>
+        <button class="mbtn primary" data-act="toTitle">返回标题</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 暂停菜单 -->
+  <div id="panel-pause" class="panel hide">
+    <div class="p-head"><span class="p-title">暂 停</span><button class="p-close" data-act="close">✕</button></div>
+    <div class="pause-list">
+      <button class="mbtn" data-act="save">存 档</button>
+      <button class="mbtn" data-act="load">读 档</button>
+      <button class="mbtn" data-act="gallery">结局图鉴</button>
+      <button class="mbtn" data-act="codex">龙 谱</button>
+      <button class="mbtn" data-act="settings">设 置</button>
+      <button class="mbtn" data-act="toTitle">返回标题</button>
+    </div>
+  </div>
+
+  <!-- 版本更新下载 -->
+  <div id="panel-download" class="panel hide">
+    <div class="p-head">
+      <span class="p-title">版本更新</span>
+      <div class="ver-wrap"><span class="ver-badge" id="dlVer">v0.3</span>
+        <button class="p-close" data-act="dlHide">✕</button></div>
+    </div>
+    <div class="dl-body">
+      <p class="dl-note" id="dlNote"></p>
+      <div class="dl-bar"><i id="dlFill"></i></div>
+      <div class="dl-meta"><span id="dlPct">0.0%</span><span id="dlSize">0 / 0</span></div>
+      <div class="dl-src" id="dlSrc">准备下载</div>
+      <div class="dl-tip" id="dlTip"></div>
+      <div class="end-btns">
+        <button class="mbtn" id="dlCancel">取 消</button>
+        <button class="mbtn primary hide" id="dlBrowser">用浏览器下载</button>
+        <button class="mbtn primary hide" id="dlInstall">立即安装</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 确认框 -->
+  <div id="panel-confirm" class="panel hide">
+    <div class="confirm-inner">
+      <p id="confirmMsg"></p>
+      <div class="end-btns">
+        <button class="mbtn" id="confirmNo">取 消</button>
+        <button class="mbtn primary" id="confirmYes">确 定</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<button id="dlPill" class="dl-pill hide">更新下载中 · <b id="dlPillPct">0%</b></button>
+
+<script src="changelog.js"></script>
+<script src="story.js"></script>
+<script src="engine.js"></script>
+</body>
+</html>

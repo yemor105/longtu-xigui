@@ -1,0 +1,925 @@
+/* ================= 龙途 I · 汐归 · 引擎 ================= */
+(function () {
+  "use strict";
+
+  var NODES = window.STORY.nodes;
+  var START = window.STORY.start;
+
+  /* ---------- 存储层：优先原生 SharedPreferences，兜底 localStorage ---------- */
+  var hasNative = (typeof window.NativeStore !== "undefined" && window.NativeStore !== null);
+  var Store = {
+    get: function (k) {
+      if (hasNative) { try { var v = window.NativeStore.get(k); if (v !== null && v !== undefined) return v; } catch (e) {} }
+      try { return localStorage.getItem(k); } catch (e) { return null; }
+    },
+    set: function (k, v) {
+      if (hasNative) { try { window.NativeStore.set(k, v); } catch (e) {} }
+      try { localStorage.setItem(k, v); } catch (e) {}
+    },
+    del: function (k) {
+      if (hasNative) { try { window.NativeStore.del(k); } catch (e) {} }
+      try { localStorage.removeItem(k); } catch (e) {}
+    }
+  };
+
+  /* ---------- DOM ---------- */
+  var stage = document.getElementById("stage");
+  var bgA = document.getElementById("bg");
+  var dialog = document.getElementById("dialog");
+  var nameTag = document.getElementById("nameTag");
+  var textEl = document.getElementById("text");
+  var nextHint = document.getElementById("nextHint");
+  var choicesEl = document.getElementById("choices");
+  var standee = document.getElementById("standee");
+  var chapterCard = document.getElementById("chapterCard");
+  var chapTag = document.getElementById("chapTag");
+  var overlay = document.getElementById("overlay");
+  var screenTitle = document.getElementById("screen-title");
+  var toastEl = document.getElementById("toast");
+  var panelSave = document.getElementById("panel-save");
+  var panelGallery = document.getElementById("panel-gallery");
+  var panelCodex = document.getElementById("panel-codex");
+  var panelSettings = document.getElementById("panel-settings");
+  var panelEnd = document.getElementById("panel-end");
+  var panelPause = document.getElementById("panel-pause");
+  var panelConfirm = document.getElementById("panel-confirm");
+  var slotsEl = document.getElementById("slots");
+  var panelChangelog = document.getElementById("panel-changelog");
+  var clogListEl = document.getElementById("clogList");
+  var updStatusEl = document.getElementById("updStatus");
+  var panelDownload = document.getElementById("panel-download");
+  var dlPill = document.getElementById("dlPill");
+  var dlFill = document.getElementById("dlFill");
+  var dlPct = document.getElementById("dlPct");
+  var dlSize = document.getElementById("dlSize");
+  var dlSrc = document.getElementById("dlSrc");
+  var dlTip = document.getElementById("dlTip");
+  var dlNote = document.getElementById("dlNote");
+  var dlVer = document.getElementById("dlVer");
+  var dlCancelBtn = document.getElementById("dlCancel");
+  var dlBrowserBtn = document.getElementById("dlBrowser");
+  var dlInstallBtn = document.getElementById("dlInstall");
+
+  var bgB = document.createElement("div");
+  bgB.className = "bg-layer";
+  bgB.id = "bgB";
+  stage.insertBefore(bgB, document.getElementById("grain"));
+
+  var CHAR = {
+    jin: { name: "烬墟", alias: "火龙" },
+    ye: { name: "夜陌", alias: "黑龙" },
+    bai: { name: "白汐", alias: "白龙" }
+  };
+  var BG_OK = ["forest", "cliff", "night", "hall", "facility", "escape", "void"];
+
+  /* ---------- 状态 ---------- */
+  var S = {
+    nodeId: null,
+    flags: {},
+    bg: "forest",
+    char: null,
+    chapter: "序章 · 烬余",
+    playing: false,
+    ended: false,
+    saveMode: "save"
+  };
+
+  var typing = false, typerTimer = null, fullText = "", ti = 0;
+  var settings = { speed: "mid", font: "m" };
+  try {
+    var rawSet = Store.get("settings");
+    if (rawSet) settings = JSON.parse(rawSet);
+  } catch (e) {}
+
+  var SPEED = { slow: 62, mid: 34, fast: 15 };
+  var FONTSIZE = { s: "2.3vmin", m: "2.62vmin", l: "2.95vmin" };
+
+  /* ---------- 小工具 ---------- */
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add("on");
+    clearTimeout(toastEl._t);
+    toastEl._t = setTimeout(function () { toastEl.classList.remove("on"); }, 1600);
+  }
+  function pad(n) { return n < 10 ? "0" + n : "" + n; }
+  function fmtTime(ts) {
+    var d = new Date(ts);
+    return d.getFullYear() + "/" + pad(d.getMonth() + 1) + "/" + pad(d.getDate()) +
+      " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+  }
+
+  /* ---------- 背景 ---------- */
+  function setBg(name) {
+    if (!name || name === S.bg) return;
+    if (BG_OK.indexOf(name) < 0) name = "void";
+    S.bg = name;
+    var next = bgA.classList.contains("on") ? bgB : bgA;
+    var cur = next === bgA ? bgB : bgA;
+    next.className = "bg-layer bg-" + name;
+    void next.offsetWidth;
+    next.classList.add("on");
+    cur.classList.remove("on");
+  }
+
+  /* ---------- 立绘占位 ---------- */
+  function setChar(key) {
+    S.char = key || null;
+    if (!key || !CHAR[key]) {
+      standee.classList.add("hide");
+      return;
+    }
+    standee.className = "standee " + key;
+    standee.querySelector(".sil-name").textContent = CHAR[key].name;
+    standee.querySelector(".sil-tag").textContent = CHAR[key].name + " · " + CHAR[key].alias;
+    standee.classList.remove("hide");
+  }
+
+  /* ---------- 打字机 ---------- */
+  function stopTyping() {
+    if (typerTimer) { clearInterval(typerTimer); typerTimer = null; }
+    typing = false;
+  }
+  function finishTyping() {
+    stopTyping();
+    textEl.textContent = fullText;
+    nextHint.classList.add("on");
+  }
+  function typeText(str, cls) {
+    stopTyping();
+    fullText = str || "";
+    textEl.className = cls || "";
+    textEl.textContent = "";
+    nextHint.classList.remove("on");
+    if (!fullText.length) { nextHint.classList.add("on"); return; }
+    typing = true;
+    ti = 0;
+    typerTimer = setInterval(function () {
+      ti += 1;
+      textEl.textContent = fullText.slice(0, ti);
+      if (ti >= fullText.length) {
+        stopTyping();
+        var nn = NODES[S.nodeId];
+        if (!nn || nn.type !== "choice") nextHint.classList.add("on");
+      }
+    }, SPEED[settings.speed] || 34);
+  }
+
+  /* ---------- 节点渲染 ---------- */
+  function showDialog(on) {
+    if (on) dialog.classList.remove("hide");
+    else dialog.classList.add("hide");
+  }
+
+  function render(node) {
+    if (node.bg) setBg(node.bg);
+    if (node.hasOwnProperty("char")) setChar(node.char);
+
+    choicesEl.innerHTML = "";
+
+    switch (node.type) {
+      case "title":
+        showDialog(false);
+        chapterCard.classList.remove("hide");
+        chapterCard.querySelector(".cc-no").textContent = node.ch || "序章";
+        chapterCard.querySelector(".cc-name").textContent = node.sub || "";
+        S.chapter = (node.ch || "序章") + " · " + (node.sub || "").replace(/\s/g, "");
+        chapTag.textContent = S.chapter;
+        break;
+
+      case "narr":
+      case "flash":
+        showDialog(true);
+        nameTag.classList.remove("on");
+        nameTag.textContent = "";
+        typeText(node.text, node.type === "flash" ? "flash" : "narr");
+        break;
+
+      case "inner":
+        showDialog(true);
+        nameTag.classList.remove("on");
+        typeText(node.text, "inner");
+        break;
+
+      case "say":
+      case "flashsay":
+        showDialog(true);
+        nameTag.textContent = node.who || "";
+        nameTag.classList.add("on");
+        typeText(node.text, node.type === "flashsay" ? "flash" : "");
+        break;
+
+      case "choice":
+        if (node.prompt) {
+          showDialog(true);
+          nameTag.classList.remove("on");
+          typeText(node.prompt, "narr");
+        } else {
+          showDialog(false);
+        }
+        nextHint.classList.remove("on");
+        buildChoices(node);
+        break;
+
+      case "end":
+        showDialog(false);
+        panelEnd.querySelector("#endCh").textContent = node.ch || "";
+        panelEnd.querySelector("#endLine").textContent = node.line || "—— 章末 ——";
+        panelEnd.querySelector("#endText").textContent = node.text || "";
+        panelEnd.querySelector("#endNote").textContent = node.note || "";
+        S.ended = true;
+        openOverlay(panelEnd);
+        break;
+    }
+  }
+
+  function buildChoices(node) {
+    node.options.forEach(function (opt, i) {
+      var b = document.createElement("button");
+      b.className = "choice";
+      b.style.animationDelay = (i * 0.06) + "s";
+      b.textContent = opt.text;
+      b.addEventListener("click", function (ev) {
+        ev.stopPropagation();
+        applyFlags(opt.set);
+        S.flags["_lastChoice"] = opt.text;
+        choicesEl.innerHTML = "";
+        go(opt.next);
+      });
+      choicesEl.appendChild(b);
+    });
+  }
+
+  function applyFlags(set) {
+    if (!set) return;
+    var eq = set.indexOf("=");
+    if (eq > 0) S.flags[set.slice(0, eq)] = set.slice(eq + 1);
+    else S.flags[set] = true;
+  }
+
+  /* ---------- 推进 ---------- */
+  function go(id) {
+    var node = NODES[id];
+    if (!node) { toast("节点缺失：" + id); return; }
+    S.nodeId = id;
+    render(node);
+    if (node.type !== "end") autoSave();
+  }
+
+  function advance() {
+    var node = NODES[S.nodeId];
+    if (!node) return;
+    if (node.type === "choice") return;
+    if (node.type === "end") return;
+    if (node.next) go(node.next);
+  }
+
+  function onStageTap(e) {
+    if (e.target.closest("button")) return;
+    if (e.target.closest("#choices")) return;
+    if (!S.playing) return;
+    var node = NODES[S.nodeId];
+    if (!node) return;
+    if (node.type === "title") return;
+    if (typing) { finishTyping(); return; }
+    if (node.type === "choice") return;
+    advance();
+  }
+
+  /* ---------- 存档 ---------- */
+  function snapshot() {
+    var node = NODES[S.nodeId];
+    var preview = "";
+    if (node) preview = node.text || node.prompt || node.sub || "";
+    return {
+      node: S.nodeId,
+      flags: S.flags,
+      bg: S.bg,
+      char: S.char,
+      chapter: S.chapter,
+      preview: preview.slice(0, 22),
+      type: node ? node.type : "",
+      ts: Date.now()
+    };
+  }
+
+  function autoSave() {
+    try { Store.set("save_auto", JSON.stringify(snapshot())); } catch (e) {}
+  }
+
+  function saveTo(slot) {
+    try { Store.set("save_" + slot, JSON.stringify(snapshot())); } catch (e) { toast("存档失败"); return; }
+    toast("已存入 " + slot + " 号存档");
+    renderSlots();
+  }
+
+  function readSlot(key) {
+    var raw = Store.get(key);
+    if (!raw) return null;
+    try { return JSON.parse(raw); } catch (e) { return null; }
+  }
+
+  function loadFrom(key) {
+    var d = readSlot(key);
+    if (!d) { toast("该存档为空"); return; }
+    S.nodeId = d.node;
+    S.flags = d.flags || {};
+    S.bg = d.bg || "forest";
+    S.char = d.char || null;
+    S.chapter = d.chapter || "序章 · 烬余";
+    S.playing = true;
+    S.ended = false;
+    chapTag.textContent = S.chapter;
+
+    // 背景直接切换（不走过渡残留）
+    bgA.className = "bg-layer bg-" + (S.bg || "forest");
+    bgB.className = "bg-layer";
+    void bgA.offsetWidth;
+    bgA.classList.add("on");
+
+    screenTitle.classList.add("hide");
+    closeOverlay();
+    showDialog(true);
+    var node = NODES[S.nodeId];
+    if (node) {
+      if (node.bg) setBg(node.bg);
+      if (node.hasOwnProperty("char")) setChar(node.char);
+      render(node);
+    }
+    toast("已读取存档");
+  }
+
+  function renderSlots() {
+    slotsEl.innerHTML = "";
+    var nos = [];
+    for (var i = 1; i <= 10; i++) nos.push(String(i));
+    nos.forEach(function (no) {
+      var d = readSlot("save_" + no);
+      var row = document.createElement("div");
+      row.className = "slot" + (d ? "" : " empty");
+      var title = d ? (d.chapter || "序章") : "空 存 档";
+      var sub = d ? (d.preview || "") : (S.saveMode === "save" ? "轻触以存入当前位置" : "此栏位尚未使用");
+      row.innerHTML =
+        '<div class="slot-no">' + no + '</div>' +
+        '<div class="slot-body"><div class="slot-t"></div><div class="slot-d"></div></div>' +
+        '<div class="slot-act"></div>' +
+        '<button class="slot-del">删除</button>';
+      row.querySelector(".slot-t").textContent = title;
+      row.querySelector(".slot-d").textContent = sub;
+      row.querySelector(".slot-act").textContent =
+        S.saveMode === "save" ? (d ? "覆 盖" : "存 入") : (d ? "读 取" : "空");
+      if (!d) row.querySelector(".slot-del").style.visibility = "hidden";
+
+      row.addEventListener("click", function (ev) {
+        if (ev.target.classList.contains("slot-del")) return;
+        if (S.saveMode === "save") {
+          if (d) {
+            confirmBox("覆盖 " + no + " 号存档？\n原记录：" + (d.chapter || "") + "　" + fmtTime(d.ts),
+              function () { saveTo(no); renderSlots(); openOverlay(panelSave); });
+          } else {
+            saveTo(no);
+          }
+        } else {
+          loadFrom("save_" + no);
+        }
+      });
+      row.querySelector(".slot-del").addEventListener("click", function (ev) {
+        ev.stopPropagation();
+        if (!d) return;
+        confirmBox("删除 " + no + " 号存档？\n此操作不可撤销。", function () {
+          Store.del("save_" + no);
+          renderSlots();
+          openOverlay(panelSave);
+          toast("已删除");
+        });
+      });
+      slotsEl.appendChild(row);
+    });
+  }
+
+  /* ---------- 面板 ---------- */
+  function openOverlay(panel) {
+    [panelSave, panelGallery, panelCodex, panelSettings, panelEnd, panelPause, panelConfirm, panelChangelog, panelDownload]
+      .forEach(function (p) { p.classList.add("hide"); });
+    overlay.classList.remove("hide");
+    if (panel) panel.classList.remove("hide");
+  }
+  function closeOverlay() {
+    overlay.classList.add("hide");
+    [panelSave, panelGallery, panelCodex, panelSettings, panelEnd, panelPause, panelConfirm, panelChangelog, panelDownload]
+      .forEach(function (p) { p.classList.add("hide"); });
+  }
+
+  var confirmCb = null;
+  function confirmBox(msg, cb) {
+    document.getElementById("confirmMsg").textContent = msg;
+    confirmCb = cb;
+    openOverlay(panelConfirm);
+  }
+
+  /* ---------- 图鉴 ---------- */
+  var GALLERY_TOTAL = 12;
+  function buildGallery() {
+    var grid = document.getElementById("galGrid");
+    grid.innerHTML = "";
+    for (var i = 1; i <= GALLERY_TOTAL; i++) {
+      var c = document.createElement("div");
+      c.className = "gal-cell locked";
+      c.textContent = "？";
+      grid.appendChild(c);
+    }
+    document.getElementById("galCount").textContent = "已收录 0 / " + GALLERY_TOTAL;
+  }
+
+  /* ---------- 龙谱 ---------- */
+  function buildCodex() {
+    var tabs = document.getElementById("codexTabs");
+    var detail = document.getElementById("codexDetail");
+    tabs.innerHTML = "";
+    window.CODEX.forEach(function (c, i) {
+      var t = document.createElement("button");
+      t.className = "ctab" + (i === 0 ? " on" : "");
+      t.textContent = c.name;
+      t.addEventListener("click", function () {
+        Array.prototype.forEach.call(tabs.children, function (x) { x.classList.remove("on"); });
+        t.classList.add("on");
+        showCodex(c);
+      });
+      tabs.appendChild(t);
+    });
+    if (window.CODEX[0]) showCodex(window.CODEX[0]);
+  }
+  function showCodex(c) {
+    var d = document.getElementById("codexDetail");
+    d.innerHTML = "";
+    var head = document.createElement("div");
+    head.className = "cd-head";
+    head.innerHTML = '<div class="cd-name"></div><div class="cd-alias"></div>';
+    head.querySelector(".cd-name").textContent = c.name;
+    head.querySelector(".cd-alias").textContent = c.alias || "";
+    d.appendChild(head);
+    var rows = document.createElement("div");
+    rows.className = "cd-rows";
+    c.rows.forEach(function (r) {
+      var row = document.createElement("div");
+      row.className = "cd-row";
+      row.innerHTML = '<div class="cd-k"></div><div class="cd-v"></div>';
+      row.querySelector(".cd-k").textContent = r[0];
+      row.querySelector(".cd-v").textContent = r[1];
+      rows.appendChild(row);
+    });
+    d.appendChild(rows);
+    d.scrollTop = 0;
+  }
+
+
+  /* ---------- 版本与在线更新 ---------- */
+  var APP_VER = "0.3";
+
+  /* 更新源写死在此处，界面不展示、不提供修改入口 */
+  var UPD = {
+    enc: "__UPD_BASE_B64__",
+    base: function () {
+      try { var v = atob(this.enc); if (v && v.length > 8) return v; } catch (e) {}
+      return "";
+    }
+  };
+
+  var pendingUpdate = null;
+  var dlTimer = null;
+  var dlInfo = null;
+  var dlStage = "idle";
+
+  function setUpdStatus(t) { if (updStatusEl) updStatusEl.textContent = t; }
+
+  function cmpVer(a, b) {
+    var x = String(a || "0").split(".");
+    var y = String(b || "0").split(".");
+    var n = Math.max(x.length, y.length);
+    for (var i = 0; i < n; i++) {
+      var p = parseInt(x[i] || "0", 10) || 0;
+      var q = parseInt(y[i] || "0", 10) || 0;
+      if (p > q) return 1;
+      if (p < q) return -1;
+    }
+    return 0;
+  }
+
+  function canUpdate() {
+    return hasNative && window.NativeStore && typeof window.NativeStore.httpGet === "function";
+  }
+
+  function checkUpdate(manual) {
+    if (dlStage === "running" || dlStage === "installing") { toast("正在更新中"); return; }
+    if (!canUpdate()) { if (manual) toast("当前环境不支持在线更新"); return; }
+    var base = UPD.base();
+    if (!base) {
+      setUpdStatus("当前已是最新内容 v" + APP_VER);
+      if (manual) toast("已是最新版本");
+      return;
+    }
+
+    if (manual) setUpdStatus("正在检查更新…");
+    var raw = null;
+    try {
+      raw = window.NativeStore.httpGet(base + "version.json?t=" + Date.now());
+    } catch (e) {}
+    if (!raw) {
+      setUpdStatus("检查失败，请确认网络后重试");
+      if (manual) toast("网络异常");
+      return;
+    }
+    var info = null;
+    try { info = JSON.parse(raw); } catch (e) {}
+    if (!info || !info.version) {
+      setUpdStatus("更新信息异常");
+      return;
+    }
+    if (cmpVer(info.version, APP_VER) > 0) {
+      pendingUpdate = info;
+      setUpdStatus("发现新版本 v" + info.version);
+      if (manual) askUpdate(info);
+      else toast("发现新版本 v" + info.version + "，可在更新日志中查看");
+    } else {
+      pendingUpdate = null;
+      setUpdStatus("当前已是最新内容 v" + APP_VER);
+      if (manual) toast("已是最新版本");
+    }
+  }
+
+  function askUpdate(info) {
+    var msg = "发现新版本 v" + info.version + "\n" + (info.note || "内容更新") +
+      "\n\n将下载安装包并覆盖安装，存档不会丢失。\n下载在本应用内完成，可随时取消。\n是否立即更新？";
+    confirmBox(msg, function () { startApkUpdate(info); });
+  }
+
+  /* ---------- 安装包下载 ---------- */
+  function fmtMB(n) {
+    if (!n) return "0.0 MB";
+    return (n / 1048576).toFixed(2) + " MB";
+  }
+
+  function startApkUpdate(info) {
+    if (!hasNative || !window.NativeStore.startApkDownload) {
+      toast("当前环境不支持应用内更新");
+      return;
+    }
+    try { window.NativeStore.resetDownload(); } catch (e) {}
+    var started = false;
+    try { started = window.NativeStore.startApkDownload(); } catch (e) {}
+    if (!started) { toast("已有下载正在进行"); }
+
+    dlInfo = info;
+    dlStage = "running";
+    dlPill.classList.add("hide");
+    if (dlVer) dlVer.textContent = "v" + info.version;
+    if (dlNote) dlNote.textContent = info.note || "";
+    if (dlTip) dlTip.textContent = "安装包保存在应用私有目录，下载完成后自动唤起安装器。";
+    dlFill.style.width = "0%";
+    dlPct.textContent = "0.0%";
+    dlSize.textContent = "0 / " + (info.size ? fmtMB(info.size) : "?");
+    dlSrc.textContent = "准备下载";
+    dlBrowserBtn.classList.add("hide");
+    dlInstallBtn.classList.add("hide");
+    dlCancelBtn.classList.remove("hide");
+    openOverlay(panelDownload);
+
+    clearInterval(dlTimer);
+    dlTimer = setInterval(pollDownload, 450);
+    pollDownload();
+  }
+
+  function pollDownload() {
+    var st = null;
+    try { st = JSON.parse(window.NativeStore.getDownload()); } catch (e) { return; }
+    if (!st) return;
+
+    var pct = st.total > 0 ? Math.min(100, (st.done * 100) / st.total) : 0;
+    dlFill.style.width = pct.toFixed(1) + "%";
+    dlPct.textContent = pct.toFixed(1) + "%";
+    dlSize.textContent = fmtMB(st.done) + " / " + (st.total > 0 ? fmtMB(st.total) : "?");
+    if (dlPill && dlStage === "running") {
+      document.getElementById("dlPillPct").textContent = pct.toFixed(0) + "%";
+    }
+
+    if (st.state === "running") {
+      dlStage = "running";
+      dlSrc.textContent = "下载源 " + st.src + " / " + st.srcCount + " · " + (st.msg || "");
+      if (dlTip) dlTip.textContent = "正在下载，请保持网络通畅；切换下载源时会短暂停顿。";
+    } else if (st.state === "ok") {
+      clearInterval(dlTimer);
+      dlStage = "done";
+      dlFill.style.width = "100%";
+      dlPct.textContent = "100.0%";
+      dlSize.textContent = fmtMB(st.total) + " / " + fmtMB(st.total);
+      dlSrc.textContent = "下载完成";
+      dlCancelBtn.classList.add("hide");
+      dlTip.textContent = "正在唤起系统安装器…";
+      autoInstall();
+    } else if (st.state === "fail") {
+      clearInterval(dlTimer);
+      dlStage = "fail";
+      dlSrc.textContent = st.msg || "全部下载源均不可用";
+      dlTip.textContent = "可以点下方按钮交给系统浏览器下载，或在网络恢复后重试。";
+      dlCancelBtn.textContent = "重 试";
+      dlBrowserBtn.classList.remove("hide");
+      dlPill.classList.add("hide");
+    } else if (st.state === "cancel") {
+      clearInterval(dlTimer);
+      dlStage = "cancel";
+      dlSrc.textContent = "已取消下载";
+      dlTip.textContent = "";
+      dlCancelBtn.textContent = "关 闭";
+      dlPill.classList.add("hide");
+    }
+  }
+
+  function autoInstall() {
+    var r = "error";
+    try { r = window.NativeStore.installApk(); } catch (e) {}
+    if (r === "ok") {
+      dlStage = "installing";
+      dlTip.textContent = "已交给系统安装器，按提示完成覆盖安装即可。";
+      dlInstallBtn.classList.remove("hide");
+    } else if (r === "perm") {
+      dlStage = "done";
+      dlTip.textContent = "需要允许本应用安装其他应用。已打开设置，请为本应用打开开关后返回，再点「立即安装」。";
+      dlInstallBtn.classList.remove("hide");
+      try { window.NativeStore.openInstallSettings(); } catch (e) {}
+    } else {
+      dlStage = "done";
+      dlTip.textContent = "安装器未能启动，可点「立即安装」重试。";
+      dlInstallBtn.classList.remove("hide");
+    }
+  }
+
+  dlCancelBtn.addEventListener("click", function () {
+    if (dlStage === "running") {
+      try { window.NativeStore.cancelDownload(); } catch (e) {}
+      dlCancelBtn.textContent = "关 闭";
+      dlStage = "cancel";
+      dlSrc.textContent = "正在取消…";
+      clearInterval(dlTimer);
+      setTimeout(function () { closeOverlay(); dlPill.classList.add("hide"); }, 600);
+    } else if (dlStage === "fail") {
+      startApkUpdate(dlInfo || { version: APP_VER });
+    } else {
+      closeOverlay();
+    }
+  });
+
+  dlInstallBtn.addEventListener("click", function () {
+    var r = "error";
+    try { r = window.NativeStore.installApk(); } catch (e) {}
+    if (r === "perm") {
+      dlTip.textContent = "请先允许本应用安装其他应用，然后返回再试。";
+      try { window.NativeStore.openInstallSettings(); } catch (e) {}
+    } else if (r === "ok") {
+      dlTip.textContent = "已交给系统安装器。";
+    } else {
+      dlTip.textContent = "安装包不可用，请重新下载。";
+    }
+  });
+
+  dlBrowserBtn.addEventListener("click", function () {
+    try { window.NativeStore.openBrowserDownload(); } catch (e) {}
+    dlTip.textContent = "已交给浏览器，下载完成后点通知栏里的安装包即可。";
+  });
+
+  dlPill.addEventListener("click", function () {
+    openOverlay(panelDownload);
+    dlPill.classList.add("hide");
+  });
+
+  /* ---------- 更新日志 ---------- */
+  function buildChangelog() {
+    var cur = document.getElementById("curVer");
+    if (cur) cur.textContent = "v" + APP_VER;
+    if (!clogListEl) return;
+    clogListEl.innerHTML = "";
+    var blocks = window.CHANGELOG || [];
+    blocks.forEach(function (block) {
+      var wrap = document.createElement("div");
+      wrap.className = "clog-block";
+      var head = document.createElement("div");
+      head.className = "clog-head";
+      head.innerHTML = '<span class="clog-v"></span><span class="clog-title"></span><span class="clog-date"></span>';
+      head.querySelector(".clog-v").textContent = "v" + block.v;
+      head.querySelector(".clog-title").textContent = block.title || "";
+      head.querySelector(".clog-date").textContent = block.date || "";
+      wrap.appendChild(head);
+      (block.items || []).forEach(function (it) {
+        var row = document.createElement("div");
+        row.className = "clog-item";
+        var tag = document.createElement("span");
+        tag.className = "clog-tag " + (it.t || "new");
+        tag.textContent = it.t === "fix" ? "修复" : (it.t === "imp" ? "优化" : "新增");
+        var txt = document.createElement("div");
+        txt.className = "clog-text";
+        txt.textContent = it.text;
+        row.appendChild(tag);
+        row.appendChild(txt);
+        wrap.appendChild(row);
+      });
+      clogListEl.appendChild(wrap);
+    });
+    setUpdStatus(pendingUpdate
+      ? "发现新版本 v" + pendingUpdate.version + "，可更新"
+      : "当前已是最新内容 v" + APP_VER);
+  }
+
+  /* ---------- 设置 ---------- */
+  function syncSettings() {
+    Array.prototype.forEach.call(document.getElementById("segSpeed").children, function (b) {
+      b.classList.toggle("on", b.dataset.v === settings.speed);
+    });
+    Array.prototype.forEach.call(document.getElementById("segFont").children, function (b) {
+      b.classList.toggle("on", b.dataset.v === settings.font);
+    });
+    textEl.style.fontSize = FONTSIZE[settings.font] || FONTSIZE.m;
+  }
+  function saveSettings() {
+    try { Store.set("settings", JSON.stringify(settings)); } catch (e) {}
+    syncSettings();
+  }
+
+  /* ---------- 主菜单 ---------- */
+  function showTitle() {
+    S.playing = false;
+    closeOverlay();
+    choicesEl.innerHTML = "";
+    showDialog(false);
+    chapterCard.classList.add("hide");
+    screenTitle.classList.remove("hide");
+  }
+
+  function newGame() {
+    S.nodeId = null;
+    S.flags = {};
+    S.playing = true;
+    S.ended = false;
+    S.chapter = "序章 · 烬余";
+    chapTag.textContent = S.chapter;
+    bgA.className = "bg-layer bg-forest";
+    bgB.className = "bg-layer";
+    bgA.classList.add("on");
+    screenTitle.classList.add("hide");
+    closeOverlay();
+    setChar(null);
+    go(START);
+  }
+
+  function continueGame() {
+    var d = readSlot("save_auto");
+    if (!d) { toast("还没有可继续的进度"); return; }
+    loadFrom("save_auto");
+  }
+
+  /* ---------- 交互分发 ---------- */
+  function handleAct(act) {
+    switch (act) {
+      case "new":
+        if (Store.get("save_auto")) {
+          confirmBox("开始新的旅程？当前自动进度将被覆盖。", newGame);
+        } else newGame();
+        break;
+      case "continue":
+        continueGame();
+        break;
+      case "save":
+        S.saveMode = "save";
+        renderSlots();
+        openOverlay(panelSave);
+        panelSave.querySelector(".p-title").textContent = S.playing ? "存 档" : "存 档";
+        break;
+      case "load":
+        S.saveMode = "load";
+        renderSlots();
+        openOverlay(panelSave);
+        panelSave.querySelector(".p-title").textContent = "读 档";
+        break;
+      case "changelog":
+        buildChangelog();
+        openOverlay(panelChangelog);
+        break;
+      case "gallery":
+        buildGallery();
+        openOverlay(panelGallery);
+        break;
+      case "codex":
+        buildCodex();
+        openOverlay(panelCodex);
+        break;
+      case "settings":
+        syncSettings();
+        openOverlay(panelSettings);
+        break;
+      case "menu":
+        openOverlay(panelPause);
+        break;
+      case "close":
+        closeOverlay();
+        break;
+      case "dlHide":
+        closeOverlay();
+        if (dlStage === "running") dlPill.classList.remove("hide");
+        break;
+      case "toTitle":
+        if (S.playing) autoSave();
+        showTitle();
+        break;
+      case "closeAll":
+        closeOverlay();
+        break;
+    }
+  }
+
+  document.addEventListener("click", function (e) {
+    var el = e.target.closest("[data-act]");
+    if (!el) return;
+    handleAct(el.dataset.act);
+  });
+
+  document.querySelector(".mask").addEventListener("click", function () {
+    closeOverlay();
+  });
+
+  stage.addEventListener("click", onStageTap);
+
+  chapterCard.addEventListener("click", function (e) {
+    e.stopPropagation();
+    var node = NODES[S.nodeId];
+    chapterCard.classList.add("hide");
+    if (node && node.next) go(node.next);
+  });
+
+  document.getElementById("segSpeed").addEventListener("click", function (e) {
+    var b = e.target.closest("button");
+    if (!b) return;
+    settings.speed = b.dataset.v;
+    saveSettings();
+  });
+  document.getElementById("segFont").addEventListener("click", function (e) {
+    var b = e.target.closest("button");
+    if (!b) return;
+    settings.font = b.dataset.v;
+    saveSettings();
+  });
+
+  document.getElementById("wipe").addEventListener("click", function () {
+    confirmBox("清除全部存档？此操作不可撤销。", function () {
+      ["1", "2", "3", "auto"].forEach(function (k) { Store.del("save_" + k); });
+      closeOverlay();
+      toast("存档已清空");
+    });
+  });
+
+  document.getElementById("confirmYes").addEventListener("click", function () {
+    var cb = confirmCb;
+    confirmCb = null;
+    closeOverlay();
+    if (cb) cb();
+  });
+  document.getElementById("confirmNo").addEventListener("click", function () {
+    confirmCb = null;
+    closeOverlay();
+  });
+
+  /* Android 返回键 */
+  window.androidBack = function () {
+    if (!overlay.classList.contains("hide")) {
+      if (!panelConfirm.classList.contains("hide")) { confirmCb = null; }
+      closeOverlay();
+      return true;
+    }
+    if (!screenTitle.classList.contains("hide")) {
+      return false;
+    }
+    if (S.playing) {
+      openOverlay(panelPause);
+      return true;
+    }
+    return false;
+  };
+
+  var checkBtn = document.getElementById("checkUpd");
+  if (checkBtn) {
+    checkBtn.addEventListener("click", function () {
+      if (dlStage === "running") { toast("正在更新中"); return; }
+      if (pendingUpdate) askUpdate(pendingUpdate);
+      else checkUpdate(true);
+    });
+  }
+
+  /* ---------- 启动 ---------- */
+  bgA.className = "bg-layer bg-forest on";
+  syncSettings();
+  showTitle();
+  document.getElementById("screen-title").classList.remove("hide");
+
+  setTimeout(function () { checkUpdate(false); }, 2600);
+
+  if (Store.get("save_auto")) {
+    var cb = document.querySelector('[data-act="continue"]');
+    if (cb) cb.classList.add("primary");
+  }
+})();
