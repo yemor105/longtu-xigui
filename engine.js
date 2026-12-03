@@ -517,7 +517,7 @@
   /* ---------- 版本与在线更新 ---------- */
   var APP_VER = "0.17";
   /* 用整数 versionCode 判断是否需要更新，字符串版本号只用于展示 */
-  var APP_CODE = 17;
+  var APP_CODE = 18;
   try {
     if (hasNative && window.NativeStore && typeof window.NativeStore.getVersionCode === "function") {
       var codeNow = parseInt(window.NativeStore.getVersionCode(), 10);
@@ -881,6 +881,34 @@
     if (fbTipEl) {
       fbTipEl.classList.remove("warn");
       fbTipEl.textContent = "正在发送…";
+    }
+
+    /* 首选后台直发；成功即结束，失败原因会带出来再兜底 */
+    if (hasNative && window.NativeStore.postFeedback) {
+      var payload = {
+        _subject: subject,
+        _template: "table",
+        _captcha: "false",
+        "类型": FB_NAME[fbKind],
+        "标题": title || "（未填）",
+        "内容": body,
+        "版本": "v" + APP_VER,
+        "设备": ua,
+        "联系方式": contact || "（未留）",
+        "时间": new Date().toLocaleString("zh-CN")
+      };
+      var resp = null;
+      try { resp = window.NativeStore.postFeedback(JSON.stringify(payload)); } catch (e) { resp = null; }
+      if (resp && resp.indexOf("ok:") === 0) {
+        fbTipEl.textContent = "已发送到作者邮箱（2023435804@qq.com），感谢反馈。";
+        toast("反馈已发送");
+        fbTextEl.value = "";
+        fbTitleEl.value = "";
+        return;
+      }
+      var why = resp && resp.indexOf("err:") === 0 ? resp.slice(4) : "请求没有回来";
+      if (why.length > 40) why = why.slice(0, 40) + "…";
+      fbTipEl.textContent = "后台发送没成功（" + why + "），正在改用邮箱应用…";
     }
 
     var r = "nomail";
