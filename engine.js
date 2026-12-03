@@ -477,7 +477,7 @@
 
   /* 更新源写死在此处，界面不展示、不提供修改入口 */
   var UPD = {
-    enc: "__UPD_BASE_B64__",
+    enc: "aHR0cHM6Ly9jZG4uanNkZWxpdnIubmV0L2doL3llbW9yMTA1L2xvbmd0dS14aWd1aUBtYWluLw==",
     base: function () {
       try { var v = atob(this.enc); if (v && v.length > 8) return v; } catch (e) {}
       return "";
