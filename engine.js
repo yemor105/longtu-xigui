@@ -485,9 +485,9 @@
 
 
   /* ---------- 版本与在线更新 ---------- */
-  var APP_VER = "0.14";
+  var APP_VER = "0.15";
   /* 用整数 versionCode 判断是否需要更新，字符串版本号只用于展示 */
-  var APP_CODE = 14;
+  var APP_CODE = 15;
   try {
     if (hasNative && window.NativeStore && typeof window.NativeStore.getVersionCode === "function") {
       var codeNow = parseInt(window.NativeStore.getVersionCode(), 10);
@@ -839,7 +839,7 @@
     function pick(x, y) {
       var el = document.elementFromPoint(x, y);
       while (el && el !== document.body) {
-        if (el.classList && el.classList.contains("mbtn")) return el;
+        if (el.classList && (el.classList.contains("mbtn") || el.classList.contains("choice"))) return el;
         el = el.parentElement;
       }
       return null;

@@ -122,6 +122,11 @@ body{
   transition:.18s;opacity:0;transform:translateY(1.2vmin);animation:cin .35s forwards}
 .choice:active{background:linear-gradient(90deg,rgba(120,92,46,.55),rgba(30,24,16,.8));
   border-color:var(--gold-l);color:#fff;transform:translateX(1vmin)}
+/* 拖动经过选项：只高亮，不做位移 */
+.choice.drag{background:linear-gradient(90deg,rgba(120,92,46,.55),rgba(30,24,16,.8));
+  border-color:var(--gold-l);color:#fff}
+body.dragmode .choice:active{background:linear-gradient(90deg,rgba(22,20,16,.92),rgba(10,11,12,.72));
+  border-color:rgba(200,170,110,.28);color:#e6ddc9;transform:none}
 @keyframes cin{to{opacity:1;transform:translateY(0)}}
 
 /* ---------- 章节卡 ---------- */
