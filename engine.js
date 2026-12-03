@@ -485,9 +485,9 @@
 
 
   /* ---------- 版本与在线更新 ---------- */
-  var APP_VER = "0.12";
+  var APP_VER = "0.13";
   /* 用整数 versionCode 判断是否需要更新，字符串版本号只用于展示 */
-  var APP_CODE = 12;
+  var APP_CODE = 13;
   try {
     if (hasNative && window.NativeStore && typeof window.NativeStore.getVersionCode === "function") {
       var codeNow = parseInt(window.NativeStore.getVersionCode(), 10);
@@ -825,6 +825,59 @@
     }
     return { ok: false, why: "当前环境没有直发通道" };
   }
+
+  /* ---------- 按住拖动：手指滑到哪个按钮，哪个就亮 ---------- */
+  (function dragHover() {
+    var cur = null;
+    var pressing = false;
+
+    function point(e) {
+      var t = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]);
+      return t ? { x: t.clientX, y: t.clientY } : null;
+    }
+
+    function pick(x, y) {
+      var el = document.elementFromPoint(x, y);
+      while (el && el !== document.body) {
+        if (el.classList && el.classList.contains("mbtn")) return el;
+        el = el.parentElement;
+      }
+      return null;
+    }
+
+    function setCur(el) {
+      if (cur === el) return;
+      if (cur) cur.classList.remove("drag");
+      cur = el;
+      if (cur) cur.classList.add("drag");
+    }
+
+    function move(p) {
+      if (!p) return;
+      setCur(pick(p.x, p.y));
+    }
+
+    function stop() {
+      pressing = false;
+      document.body.classList.remove("dragmode");
+      setCur(null);
+    }
+
+    document.addEventListener("touchstart", function (e) {
+      if (e.touches && e.touches.length > 1) { stop(); return; }
+      pressing = true;
+      document.body.classList.add("dragmode");
+      move(point(e));
+    }, { passive: true });
+
+    document.addEventListener("touchmove", function (e) {
+      if (!pressing) return;
+      move(point(e));
+    }, { passive: true });
+
+    document.addEventListener("touchend", stop, { passive: true });
+    document.addEventListener("touchcancel", stop, { passive: true });
+  })();
 
   function shortErr(t) {
     t = String(t || "");

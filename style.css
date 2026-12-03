@@ -160,6 +160,12 @@ body{
   border:1px solid rgba(200,170,110,.22);border-left:2px solid rgba(200,170,110,.5);
   transition:.2s;text-align:left}
 .mbtn:active{background:rgba(160,110,50,.28);border-color:var(--gold-l);color:#fff;transform:translateX(.8vmin)}
+/* 手指按住拖动经过时的高亮，和按下态一致 */
+.mbtn.drag{background:rgba(160,110,50,.28);border-color:var(--gold-l);color:#fff;transform:translateX(.8vmin)}
+/* 拖动期间屏蔽浏览器自己的 :active，避免旧按钮一直亮着 */
+body.dragmode .mbtn:active{background:rgba(12,12,12,.55);border-color:rgba(200,170,110,.22);
+  border-left-color:rgba(200,170,110,.5);color:#ddd4c2;transform:none}
+body.dragmode .mbtn.primary{color:var(--gold-l);border-color:rgba(200,170,110,.55)}
 .mbtn.primary{color:var(--gold-l);border-color:rgba(200,170,110,.55)}
 .t-foot{position:absolute;left:12vmin;bottom:4vmin;font-size:1.5vmin;letter-spacing:.2em;
   color:rgba(200,190,175,.32)}
