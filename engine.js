@@ -485,7 +485,7 @@
 
 
   /* ---------- 版本与在线更新 ---------- */
-  var APP_VER = "0.6";
+  var APP_VER = "0.7";
 
   /* 更新源写死在此处，界面不展示、不提供修改入口 */
   var UPD = {
@@ -672,7 +672,11 @@
       try { window.NativeStore.openInstallSettings(); } catch (e) {}
     } else {
       dlStage = "done";
-      dlTip.textContent = "安装器未能启动，可点「立即安装」重试。";
+      dlTip.textContent = r === "bad"
+        ? "下载的安装包不完整，可点「立即安装」重试，或重新下载。"
+        : r === "nofile"
+          ? "没找到已下载的安装包，可点「立即安装」重试。"
+          : "安装器未能启动，可点「立即安装」重试。";
       dlInstallBtn.classList.remove("hide");
     }
   }
@@ -700,8 +704,16 @@
       try { window.NativeStore.openInstallSettings(); } catch (e) {}
     } else if (r === "ok") {
       dlTip.textContent = "已交给系统安装器。";
+    } else if (r === "bad") {
+      dlTip.textContent = "下载的安装包不完整（可能中途断网），请点「重新下载」再试。";
+      dlInstallBtn.classList.add("hide");
+      dlCancelBtn.textContent = "重新下载";
+      dlStage = "fail";
     } else {
-      dlTip.textContent = "安装包不可用，请重新下载。";
+      dlTip.textContent = "找不到已下载的安装包（" + r + "），请点「重新下载」。";
+      dlInstallBtn.classList.add("hide");
+      dlCancelBtn.textContent = "重新下载";
+      dlStage = "fail";
     }
   });
 
