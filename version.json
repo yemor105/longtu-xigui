@@ -1,12 +1,12 @@
 {
- "version": "0.8",
- "versionCode": 8,
- "note": "版本号防误判 · 整数比对更稳",
- "apk": "longtu-0.8.apk",
+ "version": "0.9",
+ "versionCode": 9,
+ "note": "反馈通道修复 · 可自检",
+ "apk": "longtu-0.9.apk",
  "size": 54058,
  "notes": [
-  "更新判断改用整数 versionCode 比对，不再用版本号字符串，避免 0.9 / 0.10 这类比较误判。",
-  "更新公告同时携带 versionCode 与版本号，两者不一致时以 versionCode 为准。"
+  "修复反馈提交失败：请求不再设置 Origin 头，Android 会拦截该受限头。",
+  "发送失败会显示具体原因，反馈面板新增「测试通道」可自检。"
  ],
  "files": [
   "index.html",

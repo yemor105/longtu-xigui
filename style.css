@@ -368,3 +368,16 @@ body{
   border-top:1px solid rgba(200,170,110,.12);padding-top:1.6vmin}
 .fb-tip{font-size:1.55vmin;line-height:1.6;color:rgba(200,190,175,.55)}
 .fb-tip.warn{color:#e0a08f}
+
+/* 反馈：测试通道小按钮 */
+.fb-test {
+  background: none;
+  border: 1px solid rgba(214, 190, 150, .35);
+  color: #cdbd9e;
+  font-size: 13px;
+  letter-spacing: 1px;
+  padding: 8px 12px;
+  margin-right: 8px;
+  border-radius: 10px;
+}
+.fb-test:active { opacity: .65; }
