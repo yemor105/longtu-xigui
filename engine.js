@@ -900,7 +900,7 @@
       var resp = null;
       try { resp = window.NativeStore.postFeedback(JSON.stringify(payload)); } catch (e) { resp = null; }
       if (resp && resp.indexOf("ok:") === 0) {
-        fbTipEl.textContent = "已发送到作者邮箱（2023435804@qq.com），感谢反馈。";
+        fbTipEl.textContent = "已送达作者邮箱，感谢反馈。";
         toast("反馈已发送");
         fbTextEl.value = "";
         fbTitleEl.value = "";
@@ -920,7 +920,7 @@
 
     if (r === "ok") {
       fbTipEl.classList.remove("warn");
-      fbTipEl.textContent = "已打开邮箱应用，收件人与正文已填好，点发送即可送达作者（2023435804@qq.com）。";
+      fbTipEl.textContent = "已打开邮箱应用，收件人与正文已填好，点发送即可送达作者。";
       toast("已打开邮箱应用");
       return;
     }
@@ -928,8 +928,8 @@
     var copied = copyPlain(fbTipEl ? (subject + "\n\n" + text) : text);
     fbTipEl.classList.add("warn");
     fbTipEl.textContent = copied
-      ? "没找到邮件应用，已把内容复制到剪贴板，可粘贴到邮件或 QQ 发给作者（2023435804@qq.com）。"
-      : "没找到邮件应用，请记下内容后手动发送至 2023435804@qq.com。";
+      ? "没找到邮件应用，反馈内容已复制到剪贴板，可粘贴到邮件或 QQ 发给作者。"
+      : "没找到邮件应用，请记下反馈内容后手动发送给作者。";
     toast(copied ? "已复制反馈内容" : "请手动发送反馈");
   }
 
