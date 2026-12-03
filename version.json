@@ -1,7 +1,7 @@
 {
  "version": "0.3",
  "note": "应用内下载器 · 多源自动切换",
- "apk": "longtu.apk",
+ "apk": "longtu-0.3.apk",
  "size": 45866,
  "files": [
   "index.html",
