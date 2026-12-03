@@ -485,9 +485,9 @@
 
 
   /* ---------- 版本与在线更新 ---------- */
-  var APP_VER = "0.9";
+  var APP_VER = "0.10";
   /* 用整数 versionCode 判断是否需要更新，字符串版本号只用于展示 */
-  var APP_CODE = 9;
+  var APP_CODE = 10;
   try {
     if (hasNative && window.NativeStore && typeof window.NativeStore.getVersionCode === "function") {
       var codeNow = parseInt(window.NativeStore.getVersionCode(), 10);
@@ -778,6 +778,54 @@
     }
   }
 
+  var FB_AUTH_KEY = "fbSmtpAuth";
+
+  function fbAuth() {
+    try {
+      if (hasNative && window.NativeStore.get) {
+        return String(window.NativeStore.get(FB_AUTH_KEY) || "").replace(/\s+/g, "");
+      }
+    } catch (e) {}
+    return "";
+  }
+
+  function saveFbAuth(v) {
+    v = String(v || "").replace(/\s+/g, "");
+    try { if (hasNative && window.NativeStore.set) window.NativeStore.set(FB_AUTH_KEY, v); } catch (e) {}
+    if (fbNoteEl) {
+      fbNoteEl.textContent = v
+        ? "已配置邮箱直发（授权码只保存在本机）。"
+        : "没有授权码？QQ邮箱 → 设置 → 账户 → 开启「IMAP/SMTP 服务」→ 生成授权码。";
+    }
+  }
+
+  /* 直发链路：有授权码先走 SMTP，失败再试网络通道 */
+  function sendDirect(subject, text) {
+    var code = fbAuth();
+    if (code && hasNative && window.NativeStore.sendMailSmtp) {
+      var r = null;
+      try { r = window.NativeStore.sendMailSmtp(code, subject, text); } catch (e) { r = "err:" + e; }
+      if (r && r.indexOf("ok:") === 0) return { ok: true, via: "smtp" };
+      var why = r && r.indexOf("err:") === 0 ? r.slice(4) : "无返回";
+      return { ok: false, why: why };
+    }
+    if (hasNative && window.NativeStore.postFeedback) {
+      var payload = {
+        _subject: subject,
+        _template: "table",
+        _captcha: "false",
+        "内容": text,
+        "版本": "v" + APP_VER,
+        "时间": new Date().toLocaleString("zh-CN")
+      };
+      var r2 = null;
+      try { r2 = window.NativeStore.postFeedback(JSON.stringify(payload)); } catch (e) { r2 = null; }
+      if (r2 && r2.indexOf("ok:") === 0) return { ok: true, via: "web" };
+      return { ok: false, why: r2 && r2.indexOf("err:") === 0 ? r2.slice(4) : "无返回" };
+    }
+    return { ok: false, why: "当前环境没有直发通道" };
+  }
+
   function shortErr(t) {
     t = String(t || "");
     if (t.length > 46) t = t.slice(0, 46) + "…";
@@ -785,29 +833,16 @@
   }
 
   function testFeedbackChannel() {
-    if (!hasNative || !window.NativeStore.postFeedback) {
-      if (fbTipEl) fbTipEl.textContent = "当前环境没有直发通道，只能走邮箱应用。";
-      return;
-    }
     if (fbTipEl) { fbTipEl.classList.remove("warn"); fbTipEl.textContent = "正在测试通道…"; }
-    var payload = {
-      _subject: "《龙途 I·汐归》通道自检",
-      _template: "table",
-      _captcha: "false",
-      "类型": "通道自检",
-      "内容": "这是应用内「测试通道」发出的自检邮件。",
-      "版本": "v" + APP_VER,
-      "设备": (navigator.userAgent || "").slice(0, 120),
-      "时间": new Date().toLocaleString("zh-CN")
-    };
-    var resp = null;
-    try { resp = window.NativeStore.postFeedback(JSON.stringify(payload)); } catch (e) { resp = null; }
+    var text = "【龙途 I·汐归 · 通道自检】\n版本：v" + APP_VER + "\n设备：" + (navigator.userAgent || "").slice(0, 120) +
+      "\n\n这是应用内「测试通道」发出的自检邮件，收到即说明反馈通道可用。";
+    var r = sendDirect("《龙途 I·汐归》通道自检", text);
     if (fbTipEl) {
-      if (resp && resp.indexOf("ok:") === 0) {
-        fbTipEl.textContent = "通道正常，自检邮件已发出，请查收邮箱。";
+      if (r.ok) {
+        fbTipEl.textContent = r.via === "smtp" ? "通道正常（SMTP 直发），自检邮件已发出。" : "通道正常（网络通道），自检邮件已发出。";
       } else {
         fbTipEl.classList.add("warn");
-        fbTipEl.textContent = "通道不通：" + shortErr(resp && resp.indexOf("err:") === 0 ? resp.slice(4) : (resp || "无返回"));
+        fbTipEl.textContent = "通道不通：" + shortErr(r.why);
       }
     }
   }
@@ -834,35 +869,16 @@
       fbTipEl.textContent = "正在发送…";
     }
 
-    /* 首选：FormSubmit 后台直发，不打断游戏 */
-    if (hasNative && window.NativeStore.postFeedback) {
-      var payload = {
-        _subject: subject,
-        _template: "table",
-        _captcha: "false",
-        "类型": FB_NAME[fbKind],
-        "标题": title || "（未填）",
-        "内容": body,
-        "版本": "v" + APP_VER,
-        "设备": ua,
-        "联系方式": contact || "（未留）",
-        "时间": new Date().toLocaleString("zh-CN")
-      };
-      var resp = null;
-      try {
-        resp = window.NativeStore.postFeedback(JSON.stringify(payload));
-      } catch (e) { resp = null; }
-      var sent = !!resp && resp.indexOf("ok:") === 0;
-      if (sent) {
-        fbTipEl.textContent = "已发送到作者邮箱（2023435804@qq.com），感谢反馈。";
-        toast("反馈已发送");
-        fbTextEl.value = "";
-        fbTitleEl.value = "";
-        return;
-      }
-      var why = resp && resp.indexOf("err:") === 0 ? resp.slice(4) : "请求没有回来";
-      fbTipEl.textContent = "后台发送失败（" + shortErr(why) + "），正在改用邮箱应用…";
+    /* 直发：有授权码走 SMTP，没有则走网络通道 */
+    var direct = sendDirect(subject, text);
+    if (direct.ok) {
+      fbTipEl.textContent = "已发送到作者邮箱（2023435804@qq.com），感谢反馈。";
+      toast("反馈已发送");
+      fbTextEl.value = "";
+      fbTitleEl.value = "";
+      return;
     }
+    fbTipEl.textContent = "直发失败（" + shortErr(direct.why) + "），正在改用邮箱应用…";
 
     var r = "nomail";
     try {
@@ -1210,6 +1226,15 @@
   }
   var fbTestBtn = document.getElementById("fbTest");
   var fbSendBtn = document.getElementById("fbSend");
+  var fbAuthEl = document.getElementById("fbAuth");
+  var fbNoteEl = document.getElementById("fbNote");
+  if (fbAuthEl) {
+    var codeSaved = fbAuth();
+    if (codeSaved) fbAuthEl.value = codeSaved;
+    saveFbAuth(codeSaved);
+    fbAuthEl.addEventListener("change", function () { saveFbAuth(fbAuthEl.value); });
+    fbAuthEl.addEventListener("blur", function () { saveFbAuth(fbAuthEl.value); });
+  }
   if (fbSendBtn) fbSendBtn.addEventListener("click", submitFeedback);
   if (fbTestBtn) fbTestBtn.addEventListener("click", testFeedbackChannel);
 

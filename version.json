@@ -1,12 +1,12 @@
 {
- "version": "0.9",
- "versionCode": 9,
- "note": "反馈通道修复 · 可自检",
- "apk": "longtu-0.9.apk",
- "size": 54058,
+ "version": "0.10",
+ "versionCode": 10,
+ "note": "反馈改走邮箱直发 · 授权码存本机",
+ "apk": "longtu-0.10.apk",
+ "size": 58154,
  "notes": [
-  "修复反馈提交失败：请求不再设置 Origin 头，Android 会拦截该受限头。",
-  "发送失败会显示具体原因，反馈面板新增「测试通道」可自检。"
+  "反馈改由 QQ 邮箱 SMTP 直发，不再依赖国内连不上的 formsubmit.co。",
+  "反馈面板新增授权码输入框，授权码只存本机，填一次长期有效。"
  ],
  "files": [
   "index.html",

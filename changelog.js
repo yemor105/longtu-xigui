@@ -1,6 +1,17 @@
 /* 更新日志数据 —— 可随在线更新替换 */
 window.CHANGELOG = [
   {
+    v: "0.10",
+    code: 10,
+    date: "2026-12-04",
+    title: "反馈改走邮箱直发",
+    items: [
+      { t: "fix", text: "formsubmit.co 在国内连不上（SocketTimeout），反馈改由 QQ 邮箱 SMTP 直发。" },
+      { t: "new", text: "反馈面板新增授权码输入框，授权码只存本机、不进安装包，填一次即可长期使用。" },
+      { t: "imp", text: "提交顺序为 SMTP 直发 → 网络通道 → 邮件应用 → 剪贴板，前一步成功就停。" }
+    ]
+  },
+  {
     v: "0.9",
     code: 9,
     date: "2026-12-04",
