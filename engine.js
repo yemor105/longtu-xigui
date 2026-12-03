@@ -47,6 +47,13 @@
   var panelChangelog = document.getElementById("panel-changelog");
   var clogListEl = document.getElementById("clogList");
   var updStatusEl = document.getElementById("updStatus");
+  var panelFeedback = document.getElementById("panel-feedback");
+  var fbTypes = document.getElementById("fbTypes");
+  var fbTitleEl = document.getElementById("fbTitle");
+  var fbTextEl = document.getElementById("fbText");
+  var fbContactEl = document.getElementById("fbContact");
+  var fbTipEl = document.getElementById("fbTip");
+  var fbVerEl = document.getElementById("fbVer");
   var panelUpdate = document.getElementById("panel-update");
   var updBody = document.getElementById("updBody");
   var updCur = document.getElementById("updCur");
@@ -403,14 +410,14 @@
 
   /* ---------- 面板 ---------- */
   function openOverlay(panel) {
-    [panelSave, panelGallery, panelCodex, panelSettings, panelEnd, panelPause, panelConfirm, panelChangelog, panelUpdate, panelDownload]
+    [panelSave, panelGallery, panelCodex, panelSettings, panelEnd, panelPause, panelConfirm, panelChangelog, panelUpdate, panelFeedback, panelDownload]
       .forEach(function (p) { p.classList.add("hide"); });
     overlay.classList.remove("hide");
     if (panel) panel.classList.remove("hide");
   }
   function closeOverlay() {
     overlay.classList.add("hide");
-    [panelSave, panelGallery, panelCodex, panelSettings, panelEnd, panelPause, panelConfirm, panelChangelog, panelUpdate, panelDownload]
+    [panelSave, panelGallery, panelCodex, panelSettings, panelEnd, panelPause, panelConfirm, panelChangelog, panelUpdate, panelFeedback, panelDownload]
       .forEach(function (p) { p.classList.add("hide"); });
   }
 
@@ -478,7 +485,7 @@
 
 
   /* ---------- 版本与在线更新 ---------- */
-  var APP_VER = "0.4";
+  var APP_VER = "0.5";
 
   /* 更新源写死在此处，界面不展示、不提供修改入口 */
   var UPD = {
@@ -708,6 +715,75 @@
     dlPill.classList.add("hide");
   });
 
+  /* ---------- 反馈 ---------- */
+  var fbKind = "bug";
+  var FB_NAME = { bug: "问题反馈", story: "剧情建议", other: "其他" };
+
+  function openFeedback() {
+    if (fbVerEl) fbVerEl.textContent = "v" + APP_VER;
+    if (fbTipEl) {
+      fbTipEl.textContent = "提交后会打开邮箱应用，收件人已填好，确认发送即可。";
+      fbTipEl.classList.remove("warn");
+    }
+    openOverlay(panelFeedback);
+  }
+
+  function copyPlain(t) {
+    try {
+      var ta = document.createElement("textarea");
+      ta.value = t;
+      ta.style.position = "fixed";
+      ta.style.left = "-9999px";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      var ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      return ok;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function submitFeedback() {
+    var body = (fbTextEl.value || "").trim();
+    if (body.length < 4) {
+      fbTipEl.textContent = "写得太短了，多描述几句具体情况吧。";
+      fbTipEl.classList.add("warn");
+      return;
+    }
+    var title = (fbTitleEl.value || "").trim();
+    var contact = (fbContactEl.value || "").trim();
+    var subject = "《龙途 I·汐归》" + FB_NAME[fbKind] + (title ? "：" + title : "");
+    var ua = (navigator.userAgent || "").slice(0, 120);
+    var text = "【龙途 I·汐归 · " + FB_NAME[fbKind] + "】\n" +
+      "版本：v" + APP_VER + "\n" +
+      "设备：" + ua + "\n" +
+      (contact ? "联系方式：" + contact + "\n" : "") +
+      "\n" + body;
+
+    var r = "nomail";
+    try {
+      if (hasNative && window.NativeStore.sendFeedback) {
+        r = window.NativeStore.sendFeedback(subject, text);
+      }
+    } catch (e) { r = "error"; }
+
+    if (r === "ok") {
+      fbTipEl.classList.remove("warn");
+      fbTipEl.textContent = "已打开邮箱，收件人 2023435804@qq.com，点发送即可。";
+      toast("已打开邮箱应用");
+      return;
+    }
+
+    var copied = copyPlain(fbTipEl ? (subject + "\n\n" + text) : text);
+    fbTipEl.classList.add("warn");
+    fbTipEl.textContent = copied
+      ? "没找到邮件应用，已把内容复制到剪贴板，可粘贴到邮件或 QQ 发给作者（2023435804@qq.com）。"
+      : "没找到邮件应用，请记下内容后手动发送至 2023435804@qq.com。";
+    toast(copied ? "已复制反馈内容" : "请手动发送反馈");
+  }
+
   /* ---------- 更新公告 ---------- */
   function tagOf(t) {
     return t === "fix" ? "修复" : (t === "imp" ? "优化" : "新增");
@@ -915,6 +991,9 @@
         buildUpdate();
         openOverlay(panelUpdate);
         break;
+      case "feedback":
+        openFeedback();
+        break;
       case "gallery":
         buildGallery();
         openOverlay(panelGallery);
@@ -1014,6 +1093,19 @@
     }
     return false;
   };
+
+  if (fbTypes) {
+    fbTypes.addEventListener("click", function (e) {
+      var b = e.target.closest(".fb-type");
+      if (!b) return;
+      fbKind = b.dataset.t;
+      Array.prototype.forEach.call(fbTypes.children, function (x) {
+        x.classList.toggle("on", x === b);
+      });
+    });
+  }
+  var fbSendBtn = document.getElementById("fbSend");
+  if (fbSendBtn) fbSendBtn.addEventListener("click", submitFeedback);
 
   var checkBtn = document.getElementById("checkUpd");
   if (checkBtn) {

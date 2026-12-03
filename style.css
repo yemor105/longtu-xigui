@@ -344,3 +344,27 @@ body{
   border-radius:4vmin;box-shadow:0 0 3vmin rgba(0,0,0,.6)}
 .dl-pill.hide{display:none}
 .dl-pill b{color:#fff;font-weight:400}
+
+/* ---------- 反馈 ---------- */
+#panel-feedback{max-width:132vmin}
+.fb-body{flex:1;display:flex;flex-direction:column;gap:1.6vmin;min-height:0}
+.fb-types{display:flex;gap:1.4vmin}
+.fb-type{flex:1;display:flex;flex-direction:column;gap:.5vmin;padding:1.4vmin 1.8vmin;
+  font-family:inherit;text-align:left;cursor:pointer;
+  background:rgba(255,255,255,.03);border:1px solid rgba(200,170,110,.22);transition:.2s}
+.fb-type b{font-size:2vmin;letter-spacing:.14em;color:#ded5c3;font-weight:400}
+.fb-type span{font-size:1.45vmin;letter-spacing:.06em;color:rgba(200,190,175,.45)}
+.fb-type.on{border-color:rgba(200,170,110,.7);background:rgba(120,92,46,.22)}
+.fb-type.on b{color:var(--gold-l)}
+.fb-input{padding:1.3vmin 1.6vmin;font-family:inherit;font-size:1.85vmin;color:#e9e3d8;
+  background:rgba(255,255,255,.04);border:1px solid rgba(200,170,110,.22);outline:none}
+.fb-input::placeholder{color:rgba(200,190,175,.35)}
+.fb-input:focus{border-color:rgba(200,170,110,.55)}
+.fb-area{flex:1;min-height:16vmin;resize:none;padding:1.4vmin 1.6vmin;font-family:inherit;
+  font-size:1.85vmin;line-height:1.7;color:#e9e3d8;background:rgba(255,255,255,.04);
+  border:1px solid rgba(200,170,110,.22);outline:none}
+.fb-area:focus{border-color:rgba(200,170,110,.55)}
+.fb-foot{display:flex;align-items:center;justify-content:space-between;gap:2vmin;
+  border-top:1px solid rgba(200,170,110,.12);padding-top:1.6vmin}
+.fb-tip{font-size:1.55vmin;line-height:1.6;color:rgba(200,190,175,.55)}
+.fb-tip.warn{color:#e0a08f}

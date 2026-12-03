@@ -75,6 +75,7 @@
     <button class="mbtn" data-act="load">读取存档</button>
     <button class="mbtn" data-act="gallery">结局图鉴</button>
     <button class="mbtn" data-act="codex">龙 谱</button>
+    <button class="mbtn" data-act="feedback">反 馈</button>
     <button class="mbtn" data-act="settings">设 置</button>
   </div>
   <div class="title-tools">
@@ -104,6 +105,29 @@
     <div class="clog-list" id="clogList"></div>
     <div class="clog-foot">
       <div id="updStatus">历史版本记录 · 新版本可在「更新公告」中查看</div>
+    </div>
+  </div>
+
+  <!-- 反馈 -->
+  <div id="panel-feedback" class="panel hide">
+    <div class="p-head">
+      <span class="p-title">反 馈</span>
+      <div class="ver-wrap"><span class="ver-badge" id="fbVer">v0.4</span>
+        <button class="p-close" data-act="close">✕</button></div>
+    </div>
+    <div class="fb-body">
+      <div class="fb-types" id="fbTypes">
+        <button class="fb-type on" data-t="bug"><b>问题反馈</b><span>卡顿、闪退、显示异常</span></button>
+        <button class="fb-type" data-t="story"><b>剧情建议</b><span>设定、走向、文字</span></button>
+        <button class="fb-type" data-t="other"><b>其他</b><span>想法、合作、随便聊聊</span></button>
+      </div>
+      <input class="fb-input" id="fbTitle" maxlength="40" placeholder="一句话标题（可留空）">
+      <textarea class="fb-area" id="fbText" maxlength="1200" placeholder="详细描述：发生在哪一章、点了什么、看到了什么；剧情建议可以直接写想法。"></textarea>
+      <input class="fb-input" id="fbContact" maxlength="60" placeholder="联系方式（选填，方便回你）">
+      <div class="fb-foot">
+        <div class="fb-tip" id="fbTip">提交后会打开邮箱应用，确认发送即可，收件人已填好。</div>
+        <button class="upd-btn" id="fbSend">提 交</button>
+      </div>
     </div>
   </div>
 
