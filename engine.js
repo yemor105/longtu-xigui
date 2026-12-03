@@ -47,6 +47,11 @@
   var panelChangelog = document.getElementById("panel-changelog");
   var clogListEl = document.getElementById("clogList");
   var updStatusEl = document.getElementById("updStatus");
+  var panelUpdate = document.getElementById("panel-update");
+  var updBody = document.getElementById("updBody");
+  var updCur = document.getElementById("updCur");
+  var updStatus2 = document.getElementById("updStatus2");
+  var updDot = document.getElementById("updDot");
   var panelDownload = document.getElementById("panel-download");
   var dlPill = document.getElementById("dlPill");
   var dlFill = document.getElementById("dlFill");
@@ -398,14 +403,14 @@
 
   /* ---------- 面板 ---------- */
   function openOverlay(panel) {
-    [panelSave, panelGallery, panelCodex, panelSettings, panelEnd, panelPause, panelConfirm, panelChangelog, panelDownload]
+    [panelSave, panelGallery, panelCodex, panelSettings, panelEnd, panelPause, panelConfirm, panelChangelog, panelUpdate, panelDownload]
       .forEach(function (p) { p.classList.add("hide"); });
     overlay.classList.remove("hide");
     if (panel) panel.classList.remove("hide");
   }
   function closeOverlay() {
     overlay.classList.add("hide");
-    [panelSave, panelGallery, panelCodex, panelSettings, panelEnd, panelPause, panelConfirm, panelChangelog, panelDownload]
+    [panelSave, panelGallery, panelCodex, panelSettings, panelEnd, panelPause, panelConfirm, panelChangelog, panelUpdate, panelDownload]
       .forEach(function (p) { p.classList.add("hide"); });
   }
 
@@ -473,7 +478,7 @@
 
 
   /* ---------- 版本与在线更新 ---------- */
-  var APP_VER = "0.3";
+  var APP_VER = "0.4";
 
   /* 更新源写死在此处，界面不展示、不提供修改入口 */
   var UPD = {
@@ -490,6 +495,7 @@
   var dlStage = "idle";
 
   function setUpdStatus(t) { if (updStatusEl) updStatusEl.textContent = t; }
+  function setUpdStatus2(t) { if (updStatus2) updStatus2.textContent = t; }
 
   function cmpVer(a, b) {
     var x = String(a || "0").split(".");
@@ -512,37 +518,49 @@
     if (dlStage === "running" || dlStage === "installing") { toast("正在更新中"); return; }
     if (!canUpdate()) { if (manual) toast("当前环境不支持在线更新"); return; }
     var base = UPD.base();
-    if (!base) {
+    if (!base && typeof window.NativeStore.httpGetUpd !== "function") {
       setUpdStatus("当前已是最新内容 v" + APP_VER);
+      setUpdStatus2("当前已是最新内容 v" + APP_VER);
       if (manual) toast("已是最新版本");
       return;
     }
 
-    if (manual) setUpdStatus("正在检查更新…");
+    if (manual) { setUpdStatus("正在检查更新…"); setUpdStatus2("正在检查更新…"); }
     var raw = null;
+    var stamp = Date.now();
     try {
-      raw = window.NativeStore.httpGet(base + "version.json?t=" + Date.now());
+      if (typeof window.NativeStore.httpGetUpd === "function") {
+        raw = window.NativeStore.httpGetUpd("version.json?t=" + stamp);
+      } else {
+        raw = window.NativeStore.httpGet(base + "version.json?t=" + stamp);
+      }
     } catch (e) {}
     if (!raw) {
       setUpdStatus("检查失败，请确认网络后重试");
-      if (manual) toast("网络异常");
+      setUpdStatus2("检查失败，请确认网络后重试");
+      if (manual) toast("检查失败，请确认网络连接");
       return;
     }
     var info = null;
     try { info = JSON.parse(raw); } catch (e) {}
     if (!info || !info.version) {
       setUpdStatus("更新信息异常");
+      setUpdStatus2("更新信息异常");
       return;
     }
     if (cmpVer(info.version, APP_VER) > 0) {
       pendingUpdate = info;
       setUpdStatus("发现新版本 v" + info.version);
-      if (manual) askUpdate(info);
-      else toast("发现新版本 v" + info.version + "，可在更新日志中查看");
+      setUpdStatus2("发现新版本 v" + info.version);
+      if (updDot) updDot.classList.remove("hide");
+      if (manual) buildUpdate();
+      else toast("发现新版本 v" + info.version + "，可在更新公告中查看");
     } else {
       pendingUpdate = null;
       setUpdStatus("当前已是最新内容 v" + APP_VER);
-      if (manual) toast("已是最新版本");
+      setUpdStatus2("当前已是最新内容 v" + APP_VER);
+      if (updDot) updDot.classList.add("hide");
+      if (manual) buildUpdate();
     }
   }
 
@@ -690,6 +708,98 @@
     dlPill.classList.add("hide");
   });
 
+  /* ---------- 更新公告 ---------- */
+  function tagOf(t) {
+    return t === "fix" ? "修复" : (t === "imp" ? "优化" : "新增");
+  }
+
+  function addUpdItem(box, t, text) {
+    var row = document.createElement("div");
+    row.className = "upd-item";
+    if (t) {
+      var tag = document.createElement("span");
+      tag.className = "upd-tag " + t;
+      tag.textContent = tagOf(t);
+      row.appendChild(tag);
+    }
+    var txt = document.createElement("div");
+    txt.textContent = text;
+    row.appendChild(txt);
+    box.appendChild(row);
+  }
+
+  function buildUpdate() {
+    if (!updBody) return;
+    if (updCur) updCur.textContent = "v" + APP_VER;
+    updBody.innerHTML = "";
+
+    var state = document.createElement("div");
+    state.className = "upd-state";
+    var info = pendingUpdate;
+
+    if (info) {
+      state.classList.add("has-new");
+      state.textContent = "发现新版本 v" + info.version;
+      updBody.appendChild(state);
+
+      var cmp = document.createElement("div");
+      cmp.className = "upd-compare";
+      cmp.innerHTML = '<span class="oc"></span><i>→</i><span class="nc"></span>';
+      cmp.querySelector(".oc").textContent = "当前 v" + APP_VER;
+      cmp.querySelector(".nc").textContent = "新版本 v" + info.version;
+      updBody.appendChild(cmp);
+
+      var sec1 = document.createElement("div");
+      sec1.className = "upd-sec";
+      sec1.textContent = "本次更新内容";
+      updBody.appendChild(sec1);
+
+      var notes = info.notes && info.notes.length ? info.notes : (info.note ? [info.note] : []);
+      if (!notes.length) {
+        var block0 = (window.CHANGELOG || []).filter(function (b) { return b.v === info.version; })[0];
+        if (block0 && block0.items) {
+          block0.items.forEach(function (it) { addUpdItem(updBody, it.t, it.text); });
+        } else {
+          addUpdItem(updBody, "", "内容更新");
+        }
+      } else {
+        notes.forEach(function (n) { addUpdItem(updBody, "", n); });
+      }
+      if (updStatus2) updStatus2.textContent = "可更新至 v" + info.version;
+    } else {
+      state.textContent = "当前已是最新版本 v" + APP_VER;
+      updBody.appendChild(state);
+
+      var block = (window.CHANGELOG || []).filter(function (b) { return b.v === APP_VER; })[0];
+      var prev = (window.CHANGELOG || []).filter(function (b) { return b.v !== APP_VER; })[0];
+
+      var cmp2 = document.createElement("div");
+      cmp2.className = "upd-compare";
+      cmp2.innerHTML = '<span class="oc"></span><i>→</i><span class="nc"></span>';
+      cmp2.querySelector(".oc").textContent = prev ? "v" + prev.v : "初始版本";
+      cmp2.querySelector(".nc").textContent = "当前 v" + APP_VER;
+      updBody.appendChild(cmp2);
+
+      var sec = document.createElement("div");
+      sec.className = "upd-sec";
+      sec.textContent = "本版本相对上一版的变化";
+      updBody.appendChild(sec);
+
+      if (block && block.items) {
+        block.items.forEach(function (it) { addUpdItem(updBody, it.t, it.text); });
+      } else {
+        addUpdItem(updBody, "", "暂无本版本说明");
+      }
+      if (updStatus2) updStatus2.textContent = "当前已是最新内容 v" + APP_VER;
+    }
+
+    var btn = document.getElementById("checkUpd");
+    if (btn) {
+      btn.textContent = info ? "立 即 更 新" : "检 查 更 新";
+      btn.disabled = dlStage === "running";
+    }
+  }
+
   /* ---------- 更新日志 ---------- */
   function buildChangelog() {
     var cur = document.getElementById("curVer");
@@ -801,6 +911,10 @@
         buildChangelog();
         openOverlay(panelChangelog);
         break;
+      case "update":
+        buildUpdate();
+        openOverlay(panelUpdate);
+        break;
       case "gallery":
         buildGallery();
         openOverlay(panelGallery);
@@ -905,8 +1019,8 @@
   if (checkBtn) {
     checkBtn.addEventListener("click", function () {
       if (dlStage === "running") { toast("正在更新中"); return; }
-      if (pendingUpdate) askUpdate(pendingUpdate);
-      else checkUpdate(true);
+      if (pendingUpdate) { askUpdate(pendingUpdate); return; }
+      checkUpdate(true);
     });
   }
 

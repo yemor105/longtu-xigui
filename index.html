@@ -77,7 +77,10 @@
     <button class="mbtn" data-act="codex">龙 谱</button>
     <button class="mbtn" data-act="settings">设 置</button>
   </div>
-  <button class="clog-entry" data-act="changelog">更新日志</button>
+  <div class="title-tools">
+    <button class="clog-entry" data-act="update">更新公告<span class="upd-dot hide" id="updDot"></span></button>
+    <button class="clog-entry" data-act="changelog">更新日志</button>
+  </div>
   <div class="t-foot">序章试玩版 · 美术素材待补</div>
 </div>
 
@@ -100,7 +103,20 @@
     </div>
     <div class="clog-list" id="clogList"></div>
     <div class="clog-foot">
-      <div id="updStatus">当前已是最新内容</div>
+      <div id="updStatus">历史版本记录 · 新版本可在「更新公告」中查看</div>
+    </div>
+  </div>
+
+  <!-- 更新公告 -->
+  <div id="panel-update" class="panel hide">
+    <div class="p-head">
+      <span class="p-title">更 新 公 告</span>
+      <div class="ver-wrap"><span class="ver-badge" id="updCur">v0.3</span>
+        <button class="p-close" data-act="close">✕</button></div>
+    </div>
+    <div class="upd-body" id="updBody"></div>
+    <div class="clog-foot">
+      <div id="updStatus2">当前已是最新内容</div>
       <button class="upd-btn" id="checkUpd">检 查 更 新</button>
     </div>
   </div>
