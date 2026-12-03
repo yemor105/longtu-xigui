@@ -485,7 +485,7 @@
 
 
   /* ---------- 版本与在线更新 ---------- */
-  var APP_VER = "0.5";
+  var APP_VER = "0.6";
 
   /* 更新源写死在此处，界面不展示、不提供修改入口 */
   var UPD = {
@@ -722,7 +722,7 @@
   function openFeedback() {
     if (fbVerEl) fbVerEl.textContent = "v" + APP_VER;
     if (fbTipEl) {
-      fbTipEl.textContent = "提交后会打开邮箱应用，收件人已填好，确认发送即可。";
+      fbTipEl.textContent = "反馈会直接发送到作者邮箱，不会打断游戏。";
       fbTipEl.classList.remove("warn");
     }
     openOverlay(panelFeedback);
@@ -761,6 +761,46 @@
       "设备：" + ua + "\n" +
       (contact ? "联系方式：" + contact + "\n" : "") +
       "\n" + body;
+
+    if (fbTipEl) {
+      fbTipEl.classList.remove("warn");
+      fbTipEl.textContent = "正在发送…";
+    }
+
+    /* 首选：FormSubmit 后台直发，不打断游戏 */
+    if (hasNative && window.NativeStore.postFeedback) {
+      var payload = {
+        _subject: subject,
+        _template: "table",
+        _captcha: "false",
+        "类型": FB_NAME[fbKind],
+        "标题": title || "（未填）",
+        "内容": body,
+        "版本": "v" + APP_VER,
+        "设备": ua,
+        "联系方式": contact || "（未留）",
+        "时间": new Date().toLocaleString("zh-CN")
+      };
+      var resp = null;
+      try {
+        resp = window.NativeStore.postFeedback(JSON.stringify(payload));
+      } catch (e) { resp = null; }
+      var sent = false;
+      if (resp) {
+        try { sent = JSON.parse(resp).success === "true"; } catch (e) { sent = false; }
+      }
+      if (sent) {
+        fbTipEl.textContent = "已发送到作者邮箱（2023435804@qq.com），感谢反馈。";
+        toast("反馈已发送");
+        fbTextEl.value = "";
+        fbTitleEl.value = "";
+        return;
+      }
+      var needAct = !!resp && resp.indexOf("Activation") >= 0;
+      fbTipEl.textContent = needAct
+        ? "作者邮箱的反馈服务尚未激活，正在改用邮箱应用…"
+        : "后台发送没成功，正在改用邮箱应用…";
+    }
 
     var r = "nomail";
     try {
