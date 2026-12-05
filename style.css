@@ -242,6 +242,28 @@ body.dragmode .mbtn.primary{color:var(--gold-l);border-color:rgba(200,170,110,.5
   border-left:2px solid rgba(200,170,110,.25)}
 .cd-k{width:9vmin;flex-shrink:0;font-size:1.7vmin;letter-spacing:.15em;color:rgba(200,180,140,.7)}
 .cd-v{font-size:1.9vmin;line-height:1.65;color:#ddd6c8}
+.ctab.seal{color:rgba(150,142,128,.62);border-left-color:rgba(200,170,110,.28)}
+.ctab.seal:after{content:"锁";margin-left:.6vmin;font-size:1.4vmin;letter-spacing:0;
+  color:rgba(200,170,110,.55);border:1px solid rgba(200,170,110,.3);border-radius:2px;padding:0 .4vmin}
+.cd-seal{max-width:64vmin;margin-top:1vmin;padding:4vmin 4vmin 3.6vmin;
+  background:rgba(255,255,255,.022);border:1px solid rgba(200,170,110,.16)}
+.cd-seal-mark{font-size:3.6vmin;color:rgba(200,170,110,.55);letter-spacing:0;line-height:1}
+.cd-seal-t{margin-top:1.6vmin;font-size:2.6vmin;letter-spacing:.22em;color:#e6dcc6}
+.cd-seal-s{margin-top:1vmin;font-size:1.8vmin;letter-spacing:.08em;color:rgba(200,186,160,.62)}
+.cd-seal-row{display:flex;gap:1.4vmin;margin-top:2.6vmin}
+.cd-seal-in{flex:1;min-width:0;padding:2vmin 2.2vmin;background:rgba(0,0,0,.35);
+  border:1px solid rgba(200,170,110,.28);color:#efe6d4;font-family:inherit;
+  font-size:2vmin;letter-spacing:.06em;border-radius:2px;outline:none}
+.cd-seal-in:focus{border-color:rgba(200,170,110,.65);background:rgba(0,0,0,.45)}
+.cd-seal-in::placeholder{color:rgba(180,170,150,.42)}
+.cd-seal-btn{padding:0 3vmin;background:rgba(120,92,46,.28);color:var(--gold-l);
+  border:1px solid rgba(200,170,110,.45);font-family:inherit;font-size:2vmin;
+  letter-spacing:.2em;cursor:pointer;border-radius:2px}
+.cd-seal-btn:active{background:rgba(150,116,58,.4)}
+.cd-seal-err{margin-top:1.4vmin;min-height:2.2vmin;font-size:1.8vmin;letter-spacing:.1em;color:#c9726a}
+.cd-seal.shake{animation:sealshake .34s}
+@keyframes sealshake{0%,100%{transform:translateX(0)}20%{transform:translateX(-.8vmin)}
+  45%{transform:translateX(.75vmin)}70%{transform:translateX(-.4vmin)}
 
 /* 设置 */
 .set-row{display:flex;align-items:center;justify-content:space-between;padding:2.4vmin 1vmin;

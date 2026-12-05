@@ -479,7 +479,7 @@
     tabs.innerHTML = "";
     window.CODEX.forEach(function (c, i) {
       var t = document.createElement("button");
-      t.className = "ctab" + (i === 0 ? " on" : "");
+      t.className = "ctab" + (i === 0 ? " on" : "") + (isSealed(c) ? " seal" : "");
       t.textContent = c.short || c.name;
       t.addEventListener("click", function () {
         Array.prototype.forEach.call(tabs.children, function (x) { x.classList.remove("on"); });
@@ -490,9 +490,19 @@
     });
     if (window.CODEX[0]) showCodex(window.CODEX[0]);
   }
+  function cxKeyName(c) { return "cx_unlock_" + c.id; }
+  function isSealed(c) { return !!(c.key && Store.get(cxKeyName(c)) !== "1"); }
+  function markTab(c) {
+    var tabs = document.getElementById("codexTabs");
+    if (!tabs) return;
+    Array.prototype.forEach.call(tabs.children, function (x) {
+      if (x.textContent === (c.short || c.name)) x.classList.toggle("seal", isSealed(c));
+    });
+  }
   function showCodex(c) {
     var d = document.getElementById("codexDetail");
     d.innerHTML = "";
+    if (isSealed(c)) { showSealed(c); return; }
     var head = document.createElement("div");
     head.className = "cd-head";
     head.innerHTML = '<div class="cd-name"></div><div class="cd-alias"></div>';
@@ -512,12 +522,59 @@
     d.appendChild(rows);
     d.scrollTop = 0;
   }
+  function showSealed(c) {
+    var d = document.getElementById("codexDetail");
+    var head = document.createElement("div");
+    head.className = "cd-head";
+    head.innerHTML = '<div class="cd-name"></div><div class="cd-alias"></div>';
+    head.querySelector(".cd-name").textContent = c.name;
+    d.appendChild(head);
+
+    var box = document.createElement("div");
+    box.className = "cd-seal";
+    box.innerHTML =
+      '<div class="cd-seal-mark">◈</div>' +
+      '<div class="cd-seal-t">该档案已被封印</div>' +
+      '<div class="cd-seal-s">需以密钥解封，方可查阅完整记录</div>' +
+      '<div class="cd-seal-row"><input class="cd-seal-in" type="text" placeholder="输入密钥" ' +
+      'autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">' +
+      '<button class="cd-seal-btn">解 封</button></div>' +
+      '<div class="cd-seal-err"></div>';
+    d.appendChild(box);
+
+    var inp = box.querySelector(".cd-seal-in");
+    var err = box.querySelector(".cd-seal-err");
+    function tryOpen() {
+      var v = (inp.value || "").trim();
+      if (!v) { err.textContent = "密钥不能为空"; return; }
+      if (v.toLowerCase() === String(c.key).toLowerCase()) {
+        Store.set(cxKeyName(c), "1");
+        markTab(c);
+        showCodex(c);
+        var toast = document.getElementById("toast");
+        if (toast) { toast.textContent = "档案已解封"; toast.className = "show"; setTimeout(function () { toast.className = ""; }, 1600); }
+      } else {
+        err.textContent = "密钥不匹配";
+        box.classList.remove("shake");
+        void box.offsetWidth;
+        box.classList.add("shake");
+        inp.value = "";
+        inp.focus();
+      }
+    }
+    box.querySelector(".cd-seal-btn").addEventListener("click", function (e) { e.stopPropagation(); tryOpen(); });
+    inp.addEventListener("keydown", function (e) {
+      e.stopPropagation();
+      if (e.key === "Enter") { e.preventDefault(); tryOpen(); }
+    });
+    d.scrollTop = 0;
+  }
 
 
   /* ---------- 版本与在线更新 ---------- */
-  var APP_VER = "0.18";
+  var APP_VER = "0.19";
   /* 用整数 versionCode 判断是否需要更新，字符串版本号只用于展示 */
-  var APP_CODE = 21;
+  var APP_CODE = 23;
   try {
     if (hasNative && window.NativeStore && typeof window.NativeStore.getVersionCode === "function") {
       var codeNow = parseInt(window.NativeStore.getVersionCode(), 10);

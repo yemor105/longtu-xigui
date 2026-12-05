@@ -1,12 +1,12 @@
 {
- "version": "0.18",
- "versionCode": 22,
- "note": "龙谱称号归位",
- "apk": "longtu-0.18-22.apk",
+ "version": "0.19",
+ "versionCode": 23,
+ "note": "龙谱新增档案",
+ "apk": "longtu-0.19-23.apk",
  "size": 58154,
  "notes": [
-  "龙谱：伊尔斯的「嗜血魔龙」移到标题后缀，档案内去掉外号栏。",
-  "其余档案内容与上个版本一致。"
+  "龙谱新增一条档案。",
+  "龙谱左栏标签新增状态标记。"
  ],
  "files": [
   "index.html",
