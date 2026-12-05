@@ -227,9 +227,10 @@ body.dragmode .mbtn.primary{color:var(--gold-l);border-color:rgba(200,170,110,.5
 
 /* 龙谱 */
 .codex-body{flex:1;display:flex;gap:3vmin;min-height:0}
-.codex-tabs{width:18vmin;display:flex;flex-direction:column;gap:1.2vmin;flex-shrink:0}
-.ctab{padding:1.8vmin .6vmin;text-align:center;font-family:inherit;font-size:2.1vmin;
-  letter-spacing:.2em;color:#b8b0a0;background:rgba(18,22,24,.6);
+.codex-tabs{width:21vmin;display:flex;flex-direction:column;gap:1.1vmin;flex-shrink:0;
+  overflow-y:auto;padding-right:.4vmin}
+.ctab{padding:1.4vmin .4vmin;flex-shrink:0;text-align:center;font-family:inherit;font-size:2vmin;
+  letter-spacing:.12em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#b8b0a0;background:rgba(18,22,24,.6);
   border:1px solid rgba(200,170,110,.16);border-left:2px solid transparent;cursor:pointer}
 .ctab.on{color:var(--gold-l);border-left-color:var(--gold);background:rgba(120,92,46,.25)}
 .codex-detail{flex:1;overflow-y:auto;padding-right:1vmin}

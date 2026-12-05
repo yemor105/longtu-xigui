@@ -480,7 +480,7 @@
     window.CODEX.forEach(function (c, i) {
       var t = document.createElement("button");
       t.className = "ctab" + (i === 0 ? " on" : "");
-      t.textContent = c.name;
+      t.textContent = c.short || c.name;
       t.addEventListener("click", function () {
         Array.prototype.forEach.call(tabs.children, function (x) { x.classList.remove("on"); });
         t.classList.add("on");
@@ -515,9 +515,9 @@
 
 
   /* ---------- 版本与在线更新 ---------- */
-  var APP_VER = "0.17";
+  var APP_VER = "0.18";
   /* 用整数 versionCode 判断是否需要更新，字符串版本号只用于展示 */
-  var APP_CODE = 18;
+  var APP_CODE = 21;
   try {
     if (hasNative && window.NativeStore && typeof window.NativeStore.getVersionCode === "function") {
       var codeNow = parseInt(window.NativeStore.getVersionCode(), 10);
