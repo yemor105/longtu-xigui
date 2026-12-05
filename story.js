@@ -247,9 +247,8 @@ window.CODEX = [
     ]
   },
   {
-    id: "ils", name: "伊尔斯·萨尔纳多", short: "伊尔斯", alias: "", color: "ils", locked: false,
+    id: "ils", name: "伊尔斯·萨尔纳多", short: "伊尔斯", alias: "嗜血魔龙", color: "ils", locked: false,
     rows: [
-      ["外号", "嗜血魔龙"],
       ["年龄", "743"], ["性别", "雄性"], ["种族", "火龙（变种龙）"],
       ["出身", "中原沃野"],
       ["外貌", "通体暗棕色鳞片，腹鳞颜色稍浅"],
