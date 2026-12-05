@@ -263,7 +263,7 @@ body.dragmode .mbtn.primary{color:var(--gold-l);border-color:rgba(200,170,110,.5
 .cd-seal-err{margin-top:1.4vmin;min-height:2.2vmin;font-size:1.8vmin;letter-spacing:.1em;color:#c9726a}
 .cd-seal.shake{animation:sealshake .34s}
 @keyframes sealshake{0%,100%{transform:translateX(0)}20%{transform:translateX(-.8vmin)}
-  45%{transform:translateX(.75vmin)}70%{transform:translateX(-.4vmin)}
+  45%{transform:translateX(.75vmin)}70%{transform:translateX(-.4vmin)}}
 
 /* 设置 */
 .set-row{display:flex;align-items:center;justify-content:space-between;padding:2.4vmin 1vmin;
